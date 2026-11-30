@@ -3798,11 +3798,15 @@ export function mountSimulator(
     return true;
   }
 
-  /** ドラッグで当該列に新規メンバーが載った（手札等からのバトンタッチ） */
+  /**
+   * ドラッグで当該列に新規メンバーが載った（手札等からのバトンタッチ）。
+   * 別列への登場では false。その列の下置きは残す（4.5.5.3 / 4.5.5.4）。
+   */
   function normalizeDragAddsNewMemberToStageColumn(colKey, dragId, snapBefore) {
     if (!dragId) return false;
     var inst = findCardInstById(dragId);
     if (!inst || inst.type !== T_MEMBER) return false;
+    if (stageColumnKeyHostingMember(dragId) !== colKey) return false;
     var prev = snapBefore && snapBefore.stage && snapBefore.stage[colKey];
     if (!Array.isArray(prev)) return true;
     return !prev.some(function (c) {
@@ -8336,6 +8340,53 @@ export function mountSimulator(
       if (catalogCardMatchesGroupTag(pseudo, tag)) keys.push(part);
     });
     return keys.length ? keys : [raw];
+  }
+
+  /**
+   * ステージのメンバーと、このライブでエール公開した自分のメンバーカード。
+   * 2.3.2.1: カード名の & はそれぞれのメンバー名であり、結合名は別の1人にしない。
+   * FAQ Q313: & を含むカード1枚だけなら +1（中の名前を人数分足さない）。μ's は最大9人。
+   * @param {string} seriesTag
+   */
+  function countDistinctSeriesMemberNamesOnStageAndYell(seriesTag) {
+    /** @type {string[][]} */
+    var cards = [];
+    var seenId = {};
+    function pushCard(inst) {
+      if (!inst || inst._soloOpponentProxy === true) return;
+      if (inst.id != null) {
+        var sid = String(inst.id);
+        if (seenId[sid]) return;
+        seenId[sid] = true;
+      }
+      var mc = mergedCatalogCard(inst);
+      if (!mc || (mc.type && mc.type !== T_MEMBER)) return;
+      if (seriesTag && !catalogCardMatchesGroupTag(mc, seriesTag)) return;
+      var keys = seriesMemberDistinctNameKeys(mc, seriesTag);
+      if (keys.length) cards.push(keys);
+    }
+    eachStageColumnMemberInsts().forEach(function (m) {
+      if (typeof memberIsStageStackTop === "function" && !memberIsStageStackTop(m)) return;
+      pushCard(m);
+    });
+    listYellRevealedCardsForPick().forEach(pushCard);
+    var solo = {};
+    /** @type {string[][]} */
+    var multis = [];
+    cards.forEach(function (keys) {
+      if (keys.length <= 1) {
+        if (keys[0]) solo[keys[0]] = true;
+      } else multis.push(keys);
+    });
+    var count = Object.keys(solo).length;
+    var multiSeen = {};
+    multis.forEach(function (keys) {
+      var sig = keys.slice().sort().join("\n");
+      if (multiSeen[sig]) return;
+      multiSeen[sig] = true;
+      if (keys.some(function (k) { return !solo[k]; })) count++;
+    });
+    return count;
   }
 
   function countDistinctSeriesMemberNamesOnStage(seriesTag) {
@@ -12905,9 +12956,11 @@ export function mountSimulator(
 
   function stageHasOnlyUnitTag(unitTag, ownOnly) {
     if (!unitTag) return false;
+    // 4.5.5.1: メンバーの下にあるカードは「ステージにいるメンバー」ではない。
     var mems = eachStageColumnMemberInsts().filter(function (m) {
       if (!m) return false;
       if (ownOnly && m._soloOpponentProxy === true) return false;
+      if (!memberIsStageStackTop(m)) return false;
       return true;
     });
     if (!mems.length) return false;
@@ -12922,6 +12975,7 @@ export function mountSimulator(
     var mems = eachStageColumnMemberInsts().filter(function (m) {
       if (!m) return false;
       if (ownOnly && m._soloOpponentProxy === true) return false;
+      if (!memberIsStageStackTop(m)) return false;
       return true;
     });
     if (!mems.length) return false;
@@ -17162,6 +17216,9 @@ export function mountSimulator(
     }
     if (cl.scoreUnitKind === "distinct_name_series_stage_members") {
       return countDistinctSeriesMemberNamesOnStage(cl.scoreUnitSeries);
+    }
+    if (cl.scoreUnitKind === "distinct_name_series_stage_and_yell_members") {
+      return countDistinctSeriesMemberNamesOnStageAndYell(cl.scoreUnitSeries);
     }
     if (cl.scoreUnitKind === "series_stage_members") {
       return countStageSeriesMembers(cl.scoreUnitSeries);
@@ -38405,40 +38462,45 @@ export function mountSimulator(
         finishResolved();
         return;
       }
-      pushHistoryBefore("toujou-bibi-wait-opp");
-      function runOppActiveWait() {
-        openSoloOpponentMemberWaitPickDialog(
-          99,
-          "相手のアクティブメンバー1人をウェイトにします。",
-          function () {
-            finishResolved();
-          },
-          { activeStageOnly: true },
-        );
+      // 9.4.2.3 / 9.7.3.1.1: 『BiBi』1人をウェイトにするのは任意コスト。支払わなければ効果は解決しない。
+      function declineBibiWaitCost() {
+        if (kind === "live_start") inst._liveStartEffectDeclined = true;
+        else if (kind === "toujyou") inst._toujouEffectDeclined = true;
+        finishResolved();
       }
-      var bibiPool = stageMemberPickCandidates(cl.filters || {}, inst.id);
+      var bibiPool = stageMemberPickCandidates(cl.filters || {}, null);
       if (!bibiPool.length) {
-        runOppActiveWait();
+        showToast("ウェイトにできる『BiBi』のメンバーがいないため、コストを支払えず効果は解決しません");
+        declineBibiWaitCost();
         return;
       }
-      openAbilityConfirmDialog("『BiBi』のメンバー1人をウェイトにしますか？（いいえでスキップ）", function (doBibiWait) {
-        if (!doBibiWait) {
-          runOppActiveWait();
-          return;
-        }
-        openPickFromWaitingDialog(
-          bibiPool,
-          "ウェイトにする『BiBi』メンバー1人を選びます。",
-          function (bibiId) {
-            if (bibiId) {
-              var bibiMem = findCardInstById(bibiId);
-              if (bibiMem) waitMemberInst(bibiMem);
-            }
-            runOppActiveWait();
-          },
-          { okLabel: "ウェイトにする", dialogTitle: "BiBi — メンバー1人" },
-        );
-      }, { sourceInst: inst, dialogTitle: "BiBi — 任意ウェイト" });
+      pushHistoryBefore("toujou-bibi-wait-opp");
+      openPickFromWaitingDialog(
+        bibiPool,
+        "コスト: 『BiBi』のメンバー1人をウェイトにします。キャンセルすると効果は解決しません。",
+        function (bibiId) {
+          if (!bibiId) {
+            declineBibiWaitCost();
+            return;
+          }
+          var bibiMem = findCardInstById(bibiId);
+          if (!bibiMem || bibiMem.lcWait === true) {
+            showToast("そのメンバーはウェイトにできません");
+            declineBibiWaitCost();
+            return;
+          }
+          waitMemberInst(bibiMem);
+          openSoloOpponentMemberWaitPickDialog(
+            99,
+            "相手のアクティブメンバー1人をウェイトにします。",
+            function () {
+              finishResolved();
+            },
+            { activeStageOnly: true },
+          );
+        },
+        { okLabel: "ウェイトにする", dialogTitle: "BiBi — コスト" },
+      );
       return;
     }
 

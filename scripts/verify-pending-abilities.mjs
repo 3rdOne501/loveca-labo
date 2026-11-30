@@ -46,6 +46,9 @@ function harness() {
   openAbilityMultiChoiceDialog(choices, min, max, text, done) { done([choices[c.choice || 0]]); },
   openPickMultipleFromDeckLookDialog(cards, min, max, text, done) { done(cards.slice(0, max).map((c) => c.id)); },
   activateEnergyCount(n) { c.energyActivated = n; },
+  applyLiveCardScorePlus(_inst, n) { c.scorePlus = n; },
+  checkCardScorePlusPreconditions: () => true,
+  markUnderStackPlaceFx() {},
   whenOpponentPlayMode: (handlers) => handlers[mode](), isDualOpponentBoardMode: () => mode === 'dual', versusOnlineActive: () => mode === 'online',
   getInactiveOpponentSnapshot: () => enemy,
   readInactiveOpponentBoard(fn) { const before = state.stage; state.stage = enemy.stage; c.swapped = true; try { return fn(); } finally { state.stage = before; c.swapped = false; } },
@@ -60,6 +63,9 @@ function harness() {
  };
  vm.createContext(c);
  for (const name of ['sanitizeNonNegativeInt','memberNameMatchesCharacter','jidouPerTurnKey','jidouPerTurnBlocked','jidouPerTurnMark','addLiveSessionBladeBonus','applyLiveCardNeedHeartReduceMap','placeWaitingMemberUnderStageMember','pickOrderedAbilityCards','executeCompletionJidou','activateMemberFromAbility','noteMemberActivatedByGroup','completionMemberStances','noteCompletionStanceChanges','queueCompletionWaitEvent','flushCompletionWaitEvents','drainCompletionInteractiveQueue','waitMemberInst','applyOpponentFrontEntryWait','successLiveCountForEffect','successLiveAreaLiveCardCount','placeHandMemberOnStageSide','runJidouAutoEffect','executeJidouAutoEffect','fireJidouAutoForMember','runJidouLiveCardAutoEffect','executeJidouLiveCardAutoEffect','fireJidouAutoForLiveCard','fireJidouAfterStageEntries','fireJidouAutoYellAll']) vm.runInContext(section(name), c);
+ vm.runInContext(section('seriesMemberDistinctNameKeys'), c);
+ vm.runInContext(section('countDistinctSeriesMemberNamesOnStageAndYell'), c);
+ vm.runInContext(section('countScorePlusUnits'), c);
  vm.runInContext(section('executeAbilityBody', '\n  function kidouRecoverCandidatesFromWaiting('), c);
  return { state, c, picks: (...ids) => { picks = ids; }, mode: (m, board) => { mode = m; if (board) enemy = board; }, flush: () => { while (microtasks.length) microtasks.shift()(); c.flushCompletionWaitEvents(); }, run(id, tr) { let done = 0; c.executeAbilityBody(inst(id), cl(id,tr), tr, () => { done++; }, () => assert.fail('guided fallback')); assert.equal(done, 1); } };
 }
@@ -72,6 +78,33 @@ test('under-self moves four eligible members and leaves unrelated cards', () => 
 for(const handCount of [0,8,10,12]) test(`dynamic deck look with ${handCount} cards in hand`,()=>{const h=harness();h.state.hand=Array.from({length:handCount},(_,i)=>member('h'+i));h.state.deck=Array.from({length:12},(_,i)=>live('d'+i));h.run('PL!HS-PR-039-PR','toujyou');const look=Math.max(0,10-handCount);assert.equal(h.state.deck.length,12-look);assert.equal(h.state.hand.length,handCount+Math.min(2,look));assert.equal(h.state.waitingRoom.length,Math.max(0,look-2));});
 for(const count of [8,9,10]) test(`waiting ${count}: conditional top ordering and count boundary`,()=>{const h=harness();h.state.waitingRoom=Array.from({length:count},(_,i)=>live('w'+i));h.state.deck=[live('deck')];h.picks('w2','w0',null);h.run('PL!S-PR-048-PR','live_start');assert.deepEqual(h.state.deck.map(c=>c.id),count<=9?['w2','w0','deck']:['deck']);});
 for(const count of [1,2]) test(`success group ${count}: extra yell threshold`,()=>{const h=harness();h.state.successfulLiveArea=Array.from({length:count},(_,i)=>live('s'+i));h.state.successfulLiveArea.push(live('wrong',{series:'ラブライブ！サンシャイン!!'}));h.run('PL!-pb2-039-L','live_start');assert.equal(h.state.extraYellRevealAllowance||0,count===2?10:0);});
+test('pb2-039 success counts distinct μ\'s names on stage and in yell once', () => {
+  const h = harness();
+  const honoka = member('honoka', { name: '高坂穂乃果' });
+  const honokaYell = member('honoka-yell', { name: '高坂 穂乃果' });
+  const kotori = member('kotori', { name: '南ことり' });
+  const aqours = member('aq', { name: '高海千歌', series: 'ラブライブ！サンシャイン!!' });
+  const duo = member('duo', { name: '星空 凛&小泉花陽' });
+  h.state.stage.center = [honoka];
+  h.c.revealed = [honokaYell, live('yl')];
+  h.run('PL!-pb2-039-L', 'live_success');
+  assert.equal(h.c.scorePlus, 1);
+  h.c.revealed = [kotori];
+  h.run('PL!-pb2-039-L', 'live_success');
+  assert.equal(h.c.scorePlus, 2);
+  h.state.stage.center = [duo];
+  h.c.revealed = [aqours];
+  h.run('PL!-pb2-039-L', 'live_success');
+  assert.equal(h.c.scorePlus, 1);
+  const rin = member('rin', { name: '星空凛' });
+  const hanayo = member('hanayo', { name: '小泉花陽' });
+  h.state.stage.left = [rin];
+  h.state.stage.center = [hanayo];
+  h.state.stage.right = [];
+  h.c.revealed = [duo];
+  h.run('PL!-pb2-039-L', 'live_success');
+  assert.equal(h.c.scorePlus, 2);
+});
 for(const count of [0,1,2,3]) test(`${count} distinct Printemps activations reduce hearts by the proper tier`,()=>{const h=harness();const source=inst('PL!-pb2-040-L');for(let i=0;i<count;i++){const m=member('a'+i,{lcWait:true});h.state.stage[['left','center','right'][i]]=[m];h.c.activateMemberFromAbility(m,member('origin',{unit:'Printemps'}));m.lcWait=true;h.c.activateMemberFromAbility(m,member('origin',{unit:'Printemps'}));}h.c.executeAbilityBody(source,cl('PL!-pb2-040-L','live_start'),'live_start',()=>{},()=>assert.fail());assert.equal(source._needHeartDelta?.heart0||0,([0,-3,-5,-6][count]));});
 test('extra yell counts only score-bearing cards of the required group once per turn',()=>{const h=harness();const source=inst('PL!-pb2-004-R');h.state.stage.center=[source];h.c.revealed=[live('yes',{score:2}),live('zero',{score:0}),live('wrong',{score:3,series:'ラブライブ！サンシャイン!!'})];h.c.fireJidouAutoForMember(source,'yell',{});h.c.fireJidouAutoForMember(source,'yell',{});assert.equal(h.state.extraYellRevealAllowance,1);assert.equal(h.c.jidouPerTurnBlocked(source,0,1),true);});
 test('baton grant requires partner cost at least 9 and applies until live end',()=>{const h=harness();const source=inst('PL!-PR-025-PR'),x=cl('PL!-PR-025-PR','jidou');const low=member('low',{cost:8}),yes=member('yes',{cost:9});h.c.executeCompletionJidou(source,x,'',0,{batonPartner:low});assert.equal(low.playBonusBladeAlways,undefined);h.c.executeCompletionJidou(source,x,'',0,{batonPartner:yes});assert.equal(yes.playBonusBladeAlways,2);});

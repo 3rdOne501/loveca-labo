@@ -10,7 +10,7 @@
 
 | 状態 | 番号 | ID | 名前 | 主テンプレート | 備考 |
 |------|------|-----|------|----------------|------|
-| [x] | 001 | PL!SP-bp4-001-P | 澁谷かのん | energy_deck_to_wait | 登場: ステージLiella!のみ＋E7→ED1枚ウェイト **2026-06-28修正**（`requiresStageOnlySeries`） |
+| [x] | 001 | PL!SP-bp4-001-P | 澁谷かのん | energy_deck_to_wait | 登場: 面のメンバーがLiella!のみ＋E7→ED1枚ウェイト。下に置いたメンバーは数えない。 |
 | [x] | 002 | PL!SP-bp4-002-P | 唐可可 | toujou_deck_top_liella_live_pick | 登場: 必要ハート合計8+→山札上Liella!ライブ1枚 |
 | [x] | 003 | PL!SP-bp4-003-P | 嵐千砂都 | draw_then_hand_discard / jouji | 左/右サイド別登場＋常時ブレード×2 |
 | [x] | 004 | PL!SP-bp4-004-P | 平安名すみれ | toujou_liella_double_baton_center | バトン2 Liella!→センター登場 |

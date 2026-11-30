@@ -7697,7 +7697,7 @@
         "costOrAlt": false,
         "bladeGain": 0,
         "cardScorePerUnit": 1,
-        "scoreUnitKind": "distinct_name_series_stage_members",
+        "scoreUnitKind": "distinct_name_series_stage_and_yell_members",
         "scoreUnitSeries": "μ's"
       },
       "issues": [
@@ -181580,7 +181580,7 @@
       ]
     }
   ],
-  "generated_at": "2026-11-28T07:26:26.968Z",
+  "generated_at": "2026-11-30T08:10:09.753Z",
   "inputs": [
     "data/cards.json",
     "data/ability-semantic-contracts.json",
@@ -181600,7 +181600,7 @@
   "input_sha256": {
     "data/cards.json": "9d9b9647ca79619bfb19986c1b0ca796a26b1120cbeee244c67989537c06ef7c",
     "data/ability-semantic-contracts.json": "e2ef6d56dad7a5e08693ef40aee3bf739bc0d9c5e0572cbd857cbc4889e46907",
-    "js/abilityEffects.js": "9d8f2b764a88ca664ab58607744bad836db61371bd557b556319dc727ebe0a12",
+    "js/abilityEffects.js": "792a68d43ed6f64db940f976f562b2657a23c14b1c4e3804c4f26432d229bb5f",
     "js/abilityCompletion.js": "f28799e4f8e36c4c815ed4ea1524c01be10851f7730ed6dae486f271240afcda",
     "js/versusEffectPatch.js": "51221f037a06bd7520ee48117fc6c4f6aa1e0e062f41c420ea75c696fda371f0",
     "js/opponentBoard.js": "83917668269fa3acae7e0e0efcc5b96d38f37e046b9d35dd67693e688bc115d0",
@@ -181611,6 +181611,6 @@
     "js/cardGroups.js": "c5e5b2834a7ce7548ef2fbd67b8999d27cca2fe788dd5520ef15664758b0085d",
     "scripts/lib/ability-semantic-audit.mjs": "eb2c284106eb6739aed5f2c25f8233f9abaedd02481d939e2be5d020910d2410",
     "scripts/audit-ability-semantics.mjs": "1b0dce666a89323385e4845c5d581efcdc2f4797c89b37a4e642264c45ff1b7b",
-    "js/simulator.js": "3c5211e3bb55626b4190972f4862641b25e5748cdbf277ef67e955f647ac9337"
+    "js/simulator.js": "e1b18893947e2470c3da16ada6f366a98e0f7da3aa7c5020f65e1b2af38c586e"
   }
 }

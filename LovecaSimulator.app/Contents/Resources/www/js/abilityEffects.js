@@ -1406,7 +1406,9 @@ function classifyLiveScorePerUnit(p) {
   }
   var distinctM = p.match(/名前の異なる『([^』]+)』のメンバー1人につき/);
   if (distinctM) {
-    base.scoreUnitKind = "distinct_name_series_stage_members";
+    base.scoreUnitKind = /ステージのメンバーとエールにより公開/.test(p)
+      ? "distinct_name_series_stage_and_yell_members"
+      : "distinct_name_series_stage_members";
     base.scoreUnitSeries = distinctM[1];
     return base;
   }

@@ -160,6 +160,14 @@ function isPhonePortrait() {
   return h > w && w <= 520;
 }
 
+/** ホームボタンのない iPhone（X 以降。画面の長辺 812px 以上）。縦画面の上下余白に使う。 */
+function syncIosFaceIdClass() {
+  var ua = navigator.userAgent || "";
+  var iPhone = /iPhone/.test(ua);
+  var longSide = Math.max(window.screen.width || 0, window.screen.height || 0);
+  document.documentElement.classList.toggle("ios-face-id", iPhone && longSide >= 812);
+}
+
 function autoPageScaleForWidth(w) {
   if (isPhonePortrait()) return 0.5;
   if (w < 360) return 0.86;
@@ -176,6 +184,7 @@ function applyPageAutoScale() {
     var s = saved != null ? saved : autoPageScaleForWidth(window.innerWidth);
     document.documentElement.style.setProperty("--ll-page-scale", String(s));
     document.body.classList.toggle("ll-page-auto-scaled", Math.abs(s - 1) > 0.001);
+    syncIosFaceIdClass();
     syncPageZoomControlUi(saved, s);
     window.dispatchEvent(new Event("llocg-page-scale"));
   } catch (_) {

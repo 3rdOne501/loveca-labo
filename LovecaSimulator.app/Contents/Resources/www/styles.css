@@ -96,8 +96,8 @@ body.ll-page-auto-scaled {
 .page-zoom-control {
   position: fixed;
   z-index: 11000;
-  right: max(0.55rem, env(safe-area-inset-right));
-  bottom: max(0.55rem, env(safe-area-inset-bottom));
+  right: max(0.55rem, calc(env(safe-area-inset-right, 0px) / var(--ll-page-scale, 1)));
+  bottom: calc(max(var(--ll-safe-bottom-pad), var(--ll-safe-bottom-pad-min)) + 0.55rem);
   display: flex;
   align-items: center;
   gap: 0.2rem;
@@ -141,13 +141,36 @@ body.play-mode .page-zoom-control:focus-within {
 }
 
 /*
- * black-translucent + body{zoom} だと env(safe-area) が画面上で不足する。
- * ページ倍率で割って、ステータスバー（時刻）下に確実に余白を取る（スマホ幅で適用）。
+ * black-translucent + body{zoom} だと env(safe-area) の px は画面上で倍率分だけ縮む。
+ * 割って実寸に戻し、時刻・バッテリーの下とホームインジケータの上に余白を取る。
+ * ホームボタンのない iPhone は html.ios-face-id（縦画面）で下限を上げる。
  */
 :root {
   --ll-safe-top-raw: env(safe-area-inset-top, 0px);
-  --ll-safe-top-pad: calc(var(--ll-safe-top-raw) / var(--ll-page-scale, 1) + 10px / var(--ll-page-scale, 1));
-  --ll-safe-top-pad-min: calc(47px / var(--ll-page-scale, 1) + 8px);
+  --ll-safe-bottom-raw: env(safe-area-inset-bottom, 0px);
+  --ll-safe-top-pad: calc((var(--ll-safe-top-raw) + 14px) / var(--ll-page-scale, 1));
+  --ll-safe-top-pad-min: calc(55px / var(--ll-page-scale, 1));
+  --ll-safe-bottom-pad: calc(var(--ll-safe-bottom-raw) / var(--ll-page-scale, 1));
+  --ll-safe-bottom-pad-min: 0px;
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  html.ios-face-id {
+    /* Dynamic Island（約59px）の下に少し下げる。下部はホームインジケータの外でタップできる高さ。 */
+    --ll-safe-top-pad-min: calc(73px / var(--ll-page-scale, 1));
+    --ll-safe-bottom-pad-min: calc(44px / var(--ll-page-scale, 1));
+  }
+  #view-deck.view:not([hidden]),
+  #view-deck-browse.view:not([hidden]),
+  #view-bingo.view:not([hidden]),
+  #view-weakest.view:not([hidden]),
+  #view-tierlist.view:not([hidden]),
+  #view-tournament.view:not([hidden]) {
+    box-sizing: border-box;
+    padding-bottom: max(var(--ll-safe-bottom-pad), var(--ll-safe-bottom-pad-min));
+  }
+  .cloud-auth-bar--corner {
+    top: max(1.15rem, var(--ll-safe-top-pad), var(--ll-safe-top-pad-min));
+  }
 }
 
 body {
@@ -2182,7 +2205,7 @@ body.play-versus-mode #view-game.view-game--versus {
 body.play-mode.play-hand-docked-bottom #hand-stick-fold.hand-stick-fold {
   position: fixed;
   left: var(--hand-dock-left, 50%);
-  bottom: 0;
+  bottom: max(var(--ll-safe-bottom-pad), var(--ll-safe-bottom-pad-min));
   transform: var(--hand-dock-transform, translateX(-50%));
   box-sizing: border-box;
   /* 幅は中央列の実寸。JS が --hand-dock-* を列の変更に合わせて更新する */
@@ -2195,7 +2218,7 @@ body.play-mode.play-hand-docked-bottom #hand-stick-fold.hand-stick-fold {
   overscroll-behavior: contain;
   z-index: 60;
   margin: 0;
-  padding: 0.3rem 0.35rem max(0.4rem, env(safe-area-inset-bottom, 0px));
+  padding: 0.3rem 0.35rem 0.4rem;
   /* ごく薄いぼかし＋半透明（縁取りなし） */
   background: rgba(10, 8, 18, 0.42) !important;
   backdrop-filter: blur(3px) saturate(1.06) !important;
@@ -2950,13 +2973,10 @@ body.play-versus-mode .game-tools-row #btn-versus-lobby:not([hidden]) {
   overflow: hidden;
   line-height: 0;
   box-shadow: 0 0 0 1px rgba(255, 170, 210, 0.18);
-  transition:
-    box-shadow 0.15s ease,
-    transform 0.15s ease;
+  transition: box-shadow 0.15s ease;
 }
 .sample-recipe-thumb-btn:hover {
   box-shadow: 0 0 0 2px rgba(255, 140, 190, 0.45), 0 6px 22px rgba(0, 0, 0, 0.35);
-  transform: translateY(-1px);
 }
 .sample-recipe-thumb-btn:focus-visible {
   outline: 2px solid rgba(255, 160, 210, 0.85);
@@ -3201,14 +3221,11 @@ body.play-versus-mode .game-tools-row #btn-versus-lobby:not([hidden]) {
   overflow: hidden;
   line-height: 0;
   box-shadow: 0 0 0 1px rgba(140, 200, 255, 0.22);
-  transition:
-    box-shadow 0.15s ease,
-    transform 0.15s ease;
+  transition: box-shadow 0.15s ease;
   position: relative;
 }
 .deck-library-tile-thumb-btn:hover {
   box-shadow: 0 0 0 2px rgba(140, 200, 255, 0.55), 0 6px 22px rgba(0, 0, 0, 0.35);
-  transform: translateY(-1px);
 }
 .deck-library-tile-thumb-btn:focus-visible {
   outline: 2px solid rgba(140, 200, 255, 0.85);
@@ -3396,10 +3413,9 @@ body.play-versus-mode .game-tools-row #btn-versus-lobby:not([hidden]) {
   border: 1px solid rgba(255, 150, 200, 0.15);
   background: rgba(8, 4, 12, 0.5);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: box-shadow 0.15s ease;
 }
 .card-thumb:hover {
-  transform: translateY(-2px);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), var(--shadow-glow-pink);
 }
 .card-thumb-roles {
@@ -5249,8 +5265,9 @@ body.play-mode .game-bar {
 }
 @media (max-width: 900px) {
   #view-game.view:not([hidden]) {
-    /* 時刻オーバーレイ下へ全体を下げ、ボタンが押せるようにする（chrome クラス非依存） */
+    /* 時刻・バッテリーの下へ全体を下げ、ボタンが押せるようにする（chrome クラス非依存） */
     padding-top: max(var(--ll-safe-top-pad), var(--ll-safe-top-pad-min));
+    box-sizing: border-box;
   }
 }
 
@@ -7707,10 +7724,10 @@ body.play-drag-active .waiting-pile-host:not(.is-open) #zone-waiting {
   /* 手札を下端 sticky + 開閉サマリー（スマホ縦のみこのメディア内） */
   body.play-mode.chrome-layout-play-mobile-portrait .col.col-right details#hand-stick-fold.hand-stick-fold {
     position: sticky;
-    bottom: 0;
+    bottom: max(var(--ll-safe-bottom-pad), var(--ll-safe-bottom-pad-min));
     z-index: 8;
     padding-top: 0.15rem;
-    padding-bottom: max(0.2rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0.35rem;
     margin-bottom: -0.1rem;
     background: linear-gradient(
       180deg,
@@ -8277,6 +8294,7 @@ summary {
     overflow-x: hidden;
     overflow-y: visible;
     gap: 0.32rem;
+    top: max(var(--ll-safe-top-pad), var(--ll-safe-top-pad-min));
     padding-top: 0.34rem;
     padding-right: max(0.45rem, env(safe-area-inset-right, 0px));
     padding-bottom: 0.34rem;

@@ -24,7 +24,7 @@
 | [x] | PL!-pb2-017-P＋ | 小泉花陽 | toujou_waiting_members_under_self | 自分の控え室にある『Printemps』のメンバーカード4枚をこのメンバーの下に置く。  |
 | [x] | PL!-pb2-017-R | 小泉花陽 | toujou_waiting_members_under_self | 自分の控え室にある『Printemps』のメンバーカード4枚をこのメンバーの下に置く。  |
 | [x] | PL!-pb2-021-N | 南 ことり | jidou_self_wait_activate_blade | ターン1回このメンバーが、自分のカードの能力のコストを支払うためか、自分のカードの効果によってウェイト状態になったとき、このメンバーをアクティブにし、ライブ終了時まで、ブレードを得る。 |
-| [x] | PL!-pb2-039-L | 僕たちはひとつの光 | live_start_success_group_extra_yell | 自分の成功ライブカード置き場に『μ's』のカードが2枚以上ある場合、ライブ終了時まで、エールによって公開される自分のカードの枚数が10枚増える。  |
+| [x] | PL!-pb2-039-L | 僕たちはひとつの光 | live_start_success_group_extra_yell / live_card_score_plus_per_unit | 開始: 成功ライブ『μ's』2枚以上でエール公開+10。成功: ステージとエール公開の名前の異なる『μ's』1人につきスコア+1。& は中の名前で、結合名は加算しない。DUO 1枚だけなら +1。最大 +9。 |
 | [x] | PL!-pb2-041-L | 春情ロマンティック | success_count_for_group | このカードが自分の成功ライブカード置き場にあるかぎり、自分の『lily white』のカードの効果によって、自分の成功ライブカード置き場にあるカードの枚数を数えるとき、このカードは2枚として扱う。  |
 | [x] | PL!-pb2-042-L | PSYCHIC FIRE | jidou_yell_named_center_opp_wait | ターン1回自分がエールしたとき、エールにより公開された自分のカードの中に「矢澤にこ」と「西木野真姫」と「絢瀬絵里」のメンバーカードがあり、かつ自分のセンターエリアにコスト11以上の『BiBi』のメンバーがいる場合、相手のステージにいる元々持つハートの数が4つ以下のメンバー1人をウェイトにする。 |
 | [x] | PL!-pb2-040-L | Love marginal | live_start_group_activated_need_reduce | 自分のステージに、このターン中に自分の『Printemps』のカードの効果によってウェイト状態からアクティブにしていたメンバーが1人以上いる場合、このカードの必要ハートをheart0heart0heart0減らす。2人以上いる場合、さらにheart0heart0減らす。3人以上いる場合、さらにheart0減らす。 |
