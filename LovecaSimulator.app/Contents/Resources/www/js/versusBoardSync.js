@@ -700,7 +700,7 @@ function appendOppCardItem(container, c, opts) {
     opts.effectCardNo &&
     c.card_no &&
     String(c.card_no) === String(opts.effectCardNo);
-  if (isEffectCard && opts.effectKind) {
+  if (!opts.stageBeneath && isEffectCard && opts.effectKind) {
     div.classList.add("versus-opp-card--effect");
     var glowCls = effectGlowClassForKind(opts.effectKind);
     if (glowCls) div.classList.add(glowCls);
@@ -716,7 +716,7 @@ function appendOppCardItem(container, c, opts) {
     }
   }
 
-  if ((isMember || isEnergy) && !c.hiddenFace) {
+  if (!opts.stageBeneath && (isMember || isEnergy) && !c.hiddenFace) {
     var bar = document.createElement("div");
     bar.className = "card-stance-bar versus-opp-stance-bar";
     var waitOn = isMember ? c.lcWait === true : c.energyWait === true || c.lcWait === true;
@@ -743,7 +743,7 @@ function appendOppCardItem(container, c, opts) {
     div.appendChild(bar);
   }
 
-  if (isMember && (c.bonusBlade > 0 || (c.bonusHearts && Object.keys(c.bonusHearts).length))) {
+  if (!opts.stageBeneath && isMember && (c.bonusBlade > 0 || (c.bonusHearts && Object.keys(c.bonusHearts).length))) {
     var foot = document.createElement("div");
     foot.className = "card-member-bonus-footer versus-opp-bonus-footer";
     if (c.bonusBlade > 0) {
@@ -1247,10 +1247,28 @@ function fillOppStrip(strip, cards, opts) {
   if (!cards || !cards.length) {
     return;
   }
-  cards.forEach(function (c) {
-    appendOppCardItem(strip, c, opts);
+  const isStage = !!(strip.id && strip.id.indexOf("versus-opp-stage-") === 0);
+  let topMemberIdx = -1;
+  if (isStage) {
+    for (let i = cards.length - 1; i >= 0; i--) {
+      const t = cards[i] && cards[i].type;
+      if (t === T_MEMBER || t === "メンバー") {
+        topMemberIdx = i;
+        break;
+      }
+    }
+  }
+  cards.forEach(function (c, idx) {
+    const beneath = isStage && topMemberIdx >= 0 && idx !== topMemberIdx;
+    const cardOpts = beneath ? Object.assign({}, opts || {}, { stageBeneath: true }) : opts;
+    appendOppCardItem(strip, c, cardOpts);
   });
   applyOppZoneOverlapClasses(strip, cards.length);
+  if (isStage) {
+    var covered = 0.9 + Math.max(0, cards.length - 2) * 0.01;
+    if (covered > 0.99) covered = 0.99;
+    strip.style.setProperty("--stage-under-overlap-frac", String(-covered));
+  }
 }
 
 /** @param {HTMLElement} strip @param {number} handCount */

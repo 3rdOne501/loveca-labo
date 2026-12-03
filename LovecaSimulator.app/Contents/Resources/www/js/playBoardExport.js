@@ -10,6 +10,8 @@ const EXPORT_CARD_IMG_W = 1600;
 
 /** @type {Map<string, HTMLImageElement>} */
 const imgCache = new Map();
+/** @type {Map<string, Promise<HTMLImageElement>>} */
+const imgInflight = new Map();
 
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -84,7 +86,8 @@ function loadImage(src, widthPx) {
   const fetchUrl = corsSafeImageUrl(src, widthPx);
   if (!fetchUrl) return Promise.reject(new Error("empty src"));
   if (imgCache.has(fetchUrl)) return Promise.resolve(imgCache.get(fetchUrl));
-  return fetch(fetchUrl, { mode: "cors", cache: "force-cache", credentials: "omit" })
+  if (imgInflight.has(fetchUrl)) return imgInflight.get(fetchUrl);
+  const pending = fetch(fetchUrl, { mode: "cors", cache: "force-cache", credentials: "omit" })
     .then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.blob();
@@ -104,6 +107,16 @@ function loadImage(src, widthPx) {
         img.src = url;
       });
     });
+  imgInflight.set(fetchUrl, pending);
+  pending.then(
+    function () {
+      imgInflight.delete(fetchUrl);
+    },
+    function () {
+      imgInflight.delete(fetchUrl);
+    },
+  );
+  return pending;
 }
 
 function isCardFaceImg(imgEl) {
@@ -467,6 +480,9 @@ function isExportChromeNode(el) {
         ".first-player-badge",
         ".hand-stick-fold__hint",
         ".energy-fold__hint",
+        ".versus-match-log-panel",
+        "#play-match-log-mount",
+        "#versus-match-log-panel",
       ].join(","),
     );
   } catch (_) {
@@ -769,10 +785,15 @@ async function paintNode(ctx, el, origin, imgMap, zoom) {
   ctx.restore();
 }
 
-function boardHasLiveCard() {
-  return !!document.querySelector(
-    "#live-row .live-slot .card-item, #live-left .card-item, #live-center .card-item, #live-right .card-item",
+function subtreeHasLiveCard(root) {
+  if (!root || !root.querySelector) return false;
+  return !!root.querySelector(
+    ".live-slot .card-item, #live-left .card-item, #live-center .card-item, #live-right .card-item",
   );
+}
+
+function boardHasLiveCard() {
+  return subtreeHasLiveCard(document);
 }
 
 function hideChromeClass(on, shot) {
@@ -801,6 +822,143 @@ function openFoldsForExport() {
   return restore;
 }
 
+function yieldToUi() {
+  return new Promise(function (resolve) {
+    setTimeout(resolve, 0);
+  });
+}
+
+function mountBoardSaveLock() {
+  const root = document.documentElement;
+  root.classList.add("play-board-export-locking");
+  const lock = document.createElement("div");
+  lock.className = "board-shot-save-lock";
+  lock.setAttribute("role", "alertdialog");
+  lock.setAttribute("aria-modal", "true");
+  lock.setAttribute("aria-label", "画面を保存しています・・・");
+  const win = document.createElement("div");
+  win.className = "app-dialog board-shot-save-window";
+  const text = document.createElement("p");
+  text.className = "board-shot-save-window__text";
+  text.textContent = "画面を保存しています・・・";
+  const gauge = document.createElement("div");
+  gauge.className = "board-shot-save-gauge";
+  gauge.setAttribute("role", "progressbar");
+  gauge.setAttribute("aria-valuemin", "0");
+  gauge.setAttribute("aria-valuemax", "100");
+  gauge.setAttribute("aria-valuenow", "0");
+  gauge.setAttribute("aria-label", "保存の進み具合");
+  const fill = document.createElement("div");
+  fill.className = "board-shot-save-gauge__fill";
+  gauge.appendChild(fill);
+  win.appendChild(text);
+  win.appendChild(gauge);
+  lock.appendChild(win);
+  document.body.appendChild(lock);
+  return {
+    hold: function () {
+      lock.classList.add("board-shot-save-lock--hold");
+    },
+    set: function (pct) {
+      const n = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      fill.style.width = n + "%";
+      gauge.setAttribute("aria-valuenow", String(n));
+    },
+    close: function () {
+      root.classList.remove("play-board-export-locking");
+      if (lock.parentNode) lock.parentNode.removeChild(lock);
+    },
+  };
+}
+
+/** カード原寸と区画背景を同時に読む。画質（1600px / PNG 3x）は変えない */
+async function prefetchExportBitmaps(root, onFrac) {
+  const tasks = [];
+  const imgs = root.querySelectorAll("img");
+  for (let i = 0; i < imgs.length; i++) {
+    tasks.push(
+      resolveImgBitmap(imgs[i]).catch(function () {
+        return null;
+      }),
+    );
+  }
+  tasks.push(
+    loadImage("assets/board/live-backdrop.jpg?v=2026112229").catch(function () {
+      return null;
+    }),
+  );
+  tasks.push(
+    loadImage("assets/board/stage-backdrop.jpg").catch(function () {
+      return null;
+    }),
+  );
+  const total = tasks.length || 1;
+  let done = 0;
+  await Promise.all(
+    tasks.map(function (p) {
+      return p.then(function () {
+        done += 1;
+        if (typeof onFrac === "function") onFrac(done / total);
+      });
+    }),
+  );
+}
+
+function boardShotFilename() {
+  const stamp = new Date();
+  const p = function (n) {
+    return String(n).padStart(2, "0");
+  };
+  return (
+    "loveca-board_" +
+    stamp.getFullYear() +
+    p(stamp.getMonth() + 1) +
+    p(stamp.getDate()) +
+    "_" +
+    p(stamp.getHours()) +
+    p(stamp.getMinutes()) +
+    p(stamp.getSeconds()) +
+    ".png"
+  );
+}
+
+async function savePngBlob(blob, filename) {
+  try {
+    const res = await fetch("/__loveca/save-photo", {
+      method: "POST",
+      headers: {
+        "Content-Type": "image/png",
+        "X-Loveca-Filename": filename,
+      },
+      body: blob,
+    });
+    if (res.ok) {
+      const data = await res.json().catch(function () {
+        return null;
+      });
+      if (data && data.ok) return { via: "photos" };
+    }
+  } catch (_) {
+    /* ローカル配信用エンドポイントが無いときは次の手段へ */
+  }
+  const file = new File([blob], filename, { type: "image/png" });
+  if (
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function" &&
+    navigator.canShare({ files: [file] })
+  ) {
+    try {
+      await navigator.share({ files: [file], title: "盤面" });
+      return { via: "share" };
+    } catch (e) {
+      if (e && e.name === "AbortError") throw new Error("保存をキャンセルしました");
+    }
+  }
+  downloadBlob(blob, filename);
+  return { via: "download" };
+}
+
 /**
  * @param {{
  *   mode?: "screenshot" | "article",
@@ -808,9 +966,10 @@ function openFoldsForExport() {
  *   prepareDom?: () => (() => void) | void,
  *   beforePaint?: () => (() => void) | void
  * }} opts
- * mode=screenshot（既定）: ライブ・ステージ・手札を画面どおり・ボタンなしで PNG
+ * mode=screenshot（既定）: ライブ・ステージ・手札を画面どおり・ボタンなしで PNG（写真アプリへ保存）
  * mode=article: 従来の記事用（ライブ縦化など）
  * beforePaint: 画像読込後・canvas 直前（遅延シミュが確率文言を戻す対策）
+ * @returns {Promise<{ via: "photos" | "share" | "download" }>}
  */
 export async function exportPlayBoardImage(opts) {
   opts = opts || {};
@@ -820,79 +979,87 @@ export async function exportPlayBoardImage(opts) {
     document.querySelector(".game-board .col.col-center");
   if (!col) throw new Error("2列目の盤面が見つかりません");
 
-  const foldRestore = openFoldsForExport();
-  const styleBackup = {
-    overflow: col.style.overflow,
-    maxHeight: col.style.maxHeight,
-    height: col.style.height,
-    minWidth: col.style.minWidth,
-    width: col.style.width,
-    paddingLeft: col.style.paddingLeft,
-    paddingRight: col.style.paddingRight,
-  };
-  let handClone = null;
+  const ui = mountBoardSaveLock();
+  ui.set(4);
+  let stage = null;
   let prepareRestore = null;
   let beforePaintRestore = null;
-  hideChromeClass(true, shot);
+  /** @type {{ via: "photos" | "share" | "download" }} */
+  let saved = { via: "download" };
   try {
+    await waitFrame();
+    ui.set(8);
     if (typeof opts.prepareDom === "function") {
       prepareRestore = opts.prepareDom() || null;
     }
-    // ライブ有無は render 後に再判定（成功確率表示用）
-    document.body.classList.toggle(
-      "play-board-export-has-live",
-      !!(shot && boardHasLiveCard()),
-    );
-    if (typeof document.fonts !== "undefined" && document.fonts.ready) {
-      await document.fonts.ready.catch(function () {});
-    }
-
-    const handFold = document.getElementById("hand-stick-fold");
-    const handAlready = !!(handFold && col.contains(handFold));
-    if (handFold && !handAlready) {
-      handClone = handFold.cloneNode(true);
-      handClone.id = "play-board-export-hand";
-      handClone.classList.add("play-board-export-hand");
-      handClone.open = true;
-      // クローン内の操作UIを除去（下固定手札のフェーズ帯・効果ボタン等）
-      handClone
-        .querySelectorAll(
-          ".play-board-chrome-host, .hand-zone-actions, .btn, button, select, input, textarea, .card-live-send, .card-effect-resolve-btn, .card-effect-resolve-btn-row, .card-effect-icon-host",
-        )
-        .forEach(function (n) {
-          if (n && n.parentNode) n.parentNode.removeChild(n);
-        });
-      col.appendChild(handClone);
-    }
-
-    col.style.overflow = "visible";
-    col.style.maxHeight = "none";
-    col.style.height = "auto";
-    if (shot) {
-      // 横に余裕を持たせて文字・区画が潰れないようにする
-      col.style.minWidth = "820px";
-      col.style.width = "820px";
-      col.style.paddingLeft = "1.35rem";
-      col.style.paddingRight = "1.35rem";
-    }
-    await waitFrame();
-    await ensureImagesDecoded(col);
-    await waitFrame();
-
-    // 遅延の山札シミュが確率を単一％に戻したあと、描画直前に差し直す
+    // 確率の文言は、画面外の複製を作る前にライブ側へ書いておく
     if (typeof opts.beforePaint === "function") {
       try {
         beforePaintRestore = opts.beforePaint() || null;
       } catch (_) {
         beforePaintRestore = null;
       }
-      await waitFrame();
+    }
+    ui.set(22);
+    await yieldToUi();
+
+    stage = document.createElement("div");
+    stage.className =
+      "play-board-export-root play-board-exporting" + (shot ? " play-board-export-shot" : "");
+    const shotCol = col.cloneNode(true);
+    stage.appendChild(shotCol);
+    document.body.appendChild(stage);
+    if (shot && subtreeHasLiveCard(shotCol)) stage.classList.add("play-board-export-has-live");
+    ["energy-fold", "hand-stick-fold"].forEach(function (id) {
+      const el = shotCol.querySelector("#" + id);
+      if (el && "open" in el) el.open = true;
+    });
+
+    if (
+      typeof document.fonts !== "undefined" &&
+      document.fonts.status !== "loaded" &&
+      document.fonts.ready
+    ) {
+      await document.fonts.ready.catch(function () {});
     }
 
-    const originRect = col.getBoundingClientRect();
-    const zoom = originRect.width / Math.max(1, col.offsetWidth);
-    const widthCss = Math.max(col.clientWidth, originRect.width);
-    const heightCss = Math.max(col.scrollHeight, col.offsetHeight, originRect.height);
+    const handFold = document.getElementById("hand-stick-fold");
+    const handAlready = !!(handFold && col.contains(handFold));
+    if (handFold && !handAlready) {
+      const handClone = handFold.cloneNode(true);
+      handClone.id = "play-board-export-hand";
+      handClone.classList.add("play-board-export-hand");
+      handClone.open = true;
+      handClone
+        .querySelectorAll(
+          ".play-board-chrome-host, .hand-zone-actions, .btn, button, select, input, textarea, .card-live-send, .card-effect-resolve-btn, .card-effect-resolve-btn-row, .card-effect-icon-host, .versus-match-log-panel, #play-match-log-mount",
+        )
+        .forEach(function (n) {
+          if (n && n.parentNode) n.parentNode.removeChild(n);
+        });
+      shotCol.appendChild(handClone);
+    }
+
+    shotCol.style.overflow = "visible";
+    shotCol.style.maxHeight = "none";
+    shotCol.style.height = "auto";
+    if (shot) {
+      shotCol.style.minWidth = "820px";
+      shotCol.style.width = "820px";
+      shotCol.style.paddingLeft = "1.35rem";
+      shotCol.style.paddingRight = "1.35rem";
+    }
+    ui.set(28);
+    await prefetchExportBitmaps(shotCol, function (frac) {
+      ui.set(28 + frac * 48);
+    });
+    ui.set(80);
+    await yieldToUi();
+
+    const originRect = shotCol.getBoundingClientRect();
+    const zoom = originRect.width / Math.max(1, shotCol.offsetWidth);
+    const widthCss = Math.max(shotCol.clientWidth, shotCol.offsetWidth, originRect.width);
+    const heightCss = Math.max(shotCol.scrollHeight, shotCol.offsetHeight, originRect.height);
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(widthCss * SCALE);
     canvas.height = Math.round(heightCss * SCALE);
@@ -925,7 +1092,10 @@ export async function exportPlayBoardImage(opts) {
     ctx.fillRect(0, 0, widthCss, heightCss);
 
     const origin = { left: originRect.left, top: originRect.top };
-    await paintNode(ctx, col, origin, new Map(), zoom);
+    ui.set(84);
+    await paintNode(ctx, shotCol, origin, new Map(), zoom);
+    ui.set(93);
+    await yieldToUi();
 
     const blob = await new Promise(function (resolve, reject) {
       canvas.toBlob(
@@ -938,15 +1108,11 @@ export async function exportPlayBoardImage(opts) {
       );
     });
 
-    const stamp = new Date();
-    const ts =
-      stamp.getFullYear() +
-      String(stamp.getMonth() + 1).padStart(2, "0") +
-      String(stamp.getDate()).padStart(2, "0") +
-      "_" +
-      String(stamp.getHours()).padStart(2, "0") +
-      String(stamp.getMinutes()).padStart(2, "0");
-    downloadBlob(blob, "loveca-board_" + ts + ".png");
+    ui.set(97);
+    saved = await savePngBlob(blob, boardShotFilename());
+    ui.set(100);
+    await waitFrame();
+    return saved;
   } finally {
     if (typeof beforePaintRestore === "function") {
       try {
@@ -958,17 +1124,7 @@ export async function exportPlayBoardImage(opts) {
         prepareRestore();
       } catch (_) {}
     }
-    if (handClone && handClone.parentNode) handClone.parentNode.removeChild(handClone);
-    col.style.overflow = styleBackup.overflow;
-    col.style.maxHeight = styleBackup.maxHeight;
-    col.style.height = styleBackup.height;
-    col.style.minWidth = styleBackup.minWidth;
-    col.style.width = styleBackup.width;
-    col.style.paddingLeft = styleBackup.paddingLeft;
-    col.style.paddingRight = styleBackup.paddingRight;
-    foldRestore.forEach(function (item) {
-      item.el.open = item.open;
-    });
-    hideChromeClass(false, false);
+    if (stage && stage.parentNode) stage.parentNode.removeChild(stage);
+    ui.close();
   }
 }

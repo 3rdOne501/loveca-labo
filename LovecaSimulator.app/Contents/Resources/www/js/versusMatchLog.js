@@ -68,34 +68,8 @@ export function formatVersusMatchLogEntry(act, meta) {
   }
 }
 
-function findLogMount() {
-  var mount = document.getElementById("play-match-log-mount");
-  if (mount) return mount;
-  var chrome = document.getElementById("versus-play-chrome");
-  if (chrome) return chrome;
-  return null;
-}
-
 function ensurePanel() {
-  if (panelEl && listEl) return;
-  var mount = findLogMount();
-  if (!mount) return;
-  panelEl = document.createElement("details");
-  panelEl.id = "versus-match-log-panel";
-  panelEl.className = "versus-match-log-panel";
-  var summary = document.createElement("summary");
-  summary.className = "versus-match-log-panel__summary";
-  summary.textContent = "プレイログ";
-  listEl = document.createElement("div");
-  listEl.className = "versus-match-log-panel__list";
-  listEl.setAttribute("role", "log");
-  listEl.setAttribute("aria-live", "polite");
-  panelEl.appendChild(summary);
-  panelEl.appendChild(listEl);
-  mount.appendChild(panelEl);
-  panelEl.addEventListener("toggle", function () {
-    expanded = panelEl.open === true;
-  });
+  return;
 }
 
 /**

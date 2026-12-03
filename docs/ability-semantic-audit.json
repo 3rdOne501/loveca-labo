@@ -3,20 +3,20 @@
   "contract_version": 1,
   "scope": "full_catalog",
   "summary": {
-    "cards": 2895,
-    "without_ability": 1083,
-    "segments": 2380,
+    "cards": 2897,
+    "without_ability": 1084,
+    "segments": 2381,
     "statuses": {
       "unimplemented": 0,
       "suspect": 34,
-      "needs_review": 2035,
+      "needs_review": 2036,
       "checked_known_rules": 311
     },
     "issues": {
-      "requirement_not_verified": 2940,
-      "template_contract_missing": 1720,
-      "followup_needs_review": 1675,
-      "body_not_understood": 660,
+      "requirement_not_verified": 2941,
+      "template_contract_missing": 1721,
+      "followup_needs_review": 1676,
+      "body_not_understood": 661,
       "text_not_understood": 200,
       "missing_processing_contract": 10,
       "contract_mismatch": 31,
@@ -181578,9 +181578,64 @@
           "message": "後続処理は順序・条件を含めて確認する。単一の分類結果だけで完了扱いにしない。"
         }
       ]
+    },
+    {
+      "card_no": "PL!HS-PR-044-PR",
+      "name": "徒町小鈴",
+      "type": "メンバー",
+      "trigger": "jouji",
+      "segment_index": 0,
+      "template": "blade_conditional",
+      "status": "needs_review",
+      "fingerprint": "5215c614a071ee5c453d",
+      "text": "自分のステージにコスト13以上のメンバーがいるかぎり、このメンバーが元々持つ{{icon_blade.png|ブレード}}の数は3つになる。",
+      "cost": "",
+      "requirements": [
+        {
+          "kind": "condition.other",
+          "evidence": "自分のステージにコスト13以上のメンバーがいるかぎり、このメンバーが元々持つブレードの数は3つになる。",
+          "status": "unverified"
+        }
+      ],
+      "classification": {
+        "requiresStageOnly": false,
+        "kind": "blade_conditional",
+        "bladeFlat": 1,
+        "minCost13OnAnyStage": 13
+      },
+      "issues": [
+        {
+          "code": "requirement_not_verified",
+          "severity": "review",
+          "kind": "condition.other",
+          "evidence": "自分のステージにコスト13以上のメンバーがいるかぎり、このメンバーが元々持つブレードの数は3つになる。",
+          "message": "カード文の要求を、登録済みの処理契約で確認できない。実装漏れの疑い／契約追加の要確認。"
+        },
+        {
+          "code": "template_contract_missing",
+          "severity": "review",
+          "kind": "contract",
+          "evidence": "自分のステージにコスト13以上のメンバーがいるかぎり、このメンバーが元々持つブレードの数は3つになる。",
+          "message": "未登録テンプレート。対応済みとは判定しない。"
+        },
+        {
+          "code": "body_not_understood",
+          "severity": "review",
+          "kind": "text.body",
+          "evidence": "自分のステージにコスト13以上のメンバーがいるかぎり、このメンバーが元々持つブレードの数は3つになる。",
+          "message": "コストや条件だけが読めても、効果本文を確認できなければ合格にしない。"
+        },
+        {
+          "code": "followup_needs_review",
+          "severity": "review",
+          "kind": "text.followup",
+          "evidence": "自分のステージにコスト13以上のメンバーがいるかぎり、このメンバーが元々持つブレードの数は3つになる",
+          "message": "後続処理は順序・条件を含めて確認する。単一の分類結果だけで完了扱いにしない。"
+        }
+      ]
     }
   ],
-  "generated_at": "2026-11-30T08:10:09.753Z",
+  "generated_at": "2026-12-03T09:13:02.289Z",
   "inputs": [
     "data/cards.json",
     "data/ability-semantic-contracts.json",
@@ -181598,12 +181653,12 @@
     "js/simulator.js"
   ],
   "input_sha256": {
-    "data/cards.json": "9d9b9647ca79619bfb19986c1b0ca796a26b1120cbeee244c67989537c06ef7c",
+    "data/cards.json": "fb992e5c101d64811bbcfb66fa6777f21b526dfa941e46aa7df2f3f152b0b82e",
     "data/ability-semantic-contracts.json": "e2ef6d56dad7a5e08693ef40aee3bf739bc0d9c5e0572cbd857cbc4889e46907",
     "js/abilityEffects.js": "792a68d43ed6f64db940f976f562b2657a23c14b1c4e3804c4f26432d229bb5f",
     "js/abilityCompletion.js": "f28799e4f8e36c4c815ed4ea1524c01be10851f7730ed6dae486f271240afcda",
     "js/versusEffectPatch.js": "51221f037a06bd7520ee48117fc6c4f6aa1e0e062f41c420ea75c696fda371f0",
-    "js/opponentBoard.js": "83917668269fa3acae7e0e0efcc5b96d38f37e046b9d35dd67693e688bc115d0",
+    "js/opponentBoard.js": "49df804255507333cdaa7d97abd080f896581996f38b19d8017fd73a86387179",
     "js/jidouAutoEffects.js": "39e0e94dc8d7a52a97b6820f276b95fc0bcba4498df643058c303c3f2776b25f",
     "js/joujiEffects.js": "125a55934f37a0f5295a466d08b6288b5d51d63ba889e0c99d92c429cbb928d1",
     "js/abilityComposition.js": "19dab6c92bd9f5abe387f855a437752822a5eb9227680ab5a76b19f23a9afe02",
@@ -181611,6 +181666,6 @@
     "js/cardGroups.js": "c5e5b2834a7ce7548ef2fbd67b8999d27cca2fe788dd5520ef15664758b0085d",
     "scripts/lib/ability-semantic-audit.mjs": "eb2c284106eb6739aed5f2c25f8233f9abaedd02481d939e2be5d020910d2410",
     "scripts/audit-ability-semantics.mjs": "1b0dce666a89323385e4845c5d581efcdc2f4797c89b37a4e642264c45ff1b7b",
-    "js/simulator.js": "e1b18893947e2470c3da16ada6f366a98e0f7da3aa7c5020f65e1b2af38c586e"
+    "js/simulator.js": "2e5eaf195cab1c93d9a3e419e07515fbd1941a40eb8ec142e577389c9d42d492"
   }
 }

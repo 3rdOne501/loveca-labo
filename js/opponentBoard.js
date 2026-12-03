@@ -188,13 +188,20 @@ export function opponentMemberZoneLabelFromSnapshot(snap, inst) {
 }
 
 /** @param {object} snap @returns {number} */
+function snapshotColumnFaceMember(arr) {
+  if (!arr) return null;
+  for (var i = arr.length - 1; i >= 0; i--) {
+    if (arr[i] && arr[i].type === T_MEMBER) return arr[i];
+  }
+  return null;
+}
+
 export function countStageWaitMembersFromSnapshot(snap) {
   if (!snap || !snap.stage) return 0;
   var n = 0;
   ["left", "center", "right"].forEach(function (col) {
-    (snap.stage[col] || []).forEach(function (m) {
-      if (m && m.type === T_MEMBER && m.lcWait === true) n++;
-    });
+    var face = snapshotColumnFaceMember(snap.stage[col]);
+    if (face && face.lcWait === true) n++;
   });
   return n;
 }
@@ -204,9 +211,7 @@ export function countStageMembersFromSnapshot(snap) {
   if (!snap || !snap.stage) return 0;
   var n = 0;
   ["left", "center", "right"].forEach(function (col) {
-    (snap.stage[col] || []).forEach(function (m) {
-      if (m && m.type === T_MEMBER) n++;
-    });
+    if (snapshotColumnFaceMember(snap.stage[col])) n++;
   });
   return n;
 }

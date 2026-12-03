@@ -1,7 +1,7 @@
 # カード能力・処理要素の静的照合レポート
 
-生成: 2026-11-30T08:10:09.753Z
-対象: full_catalog / 2895枚・2380能力セグメント
+生成: 2026-12-03T09:13:02.289Z
+対象: full_catalog / 2897枚・2381能力セグメント
 
 静的な既知ルールの照合のみ。checked_known_rulesも実プレイの正しさを保証しない。未知の文言・未登録契約は要確認。過去の修正履歴による除外なし。
 
@@ -9,7 +9,7 @@
 |---|---:|
 | unimplemented | 0 |
 | suspect | 34 |
-| needs_review | 2035 |
+| needs_review | 2036 |
 | checked_known_rules | 311 |
 
 ## 指摘一覧（同じ能力文・分類・指摘はレアリティ違いをまとめる）
@@ -245,7 +245,7 @@
 | 分類 | セグメント数 | カード数 | カードID例 |
 |---|---:|---:|---|
 | deck_top_pick_recover | 140 | 140 | PL!-pb2-013-P＋, PL!-pb2-013-R, PL!-pb2-026-N, PL!-pb2-032-N |
-| blade_conditional | 105 | 99 | PL!-bp4-020-SRL, PL!-pb2-004-PP, PL!-pb2-004-R, PL!-pb2-011-P＋ |
+| blade_conditional | 106 | 100 | PL!-bp4-020-SRL, PL!-pb2-004-PP, PL!-pb2-004-R, PL!-pb2-011-P＋ |
 | draw_then_hand_discard | 86 | 86 | PL!N-bp7-023-N, PL!SP-bp7-026-L, PL!SP-bp4-026-SRL, PL!SP-pb2-036-N |
 | live_card_score_plus | 78 | 78 | PL!-bp3-019-SRL, PL!-bp3-025-SRL, PL!-bp3-024-SRL, PL!-bp3-026-SRL |
 | grant_jouji_session | 67 | 67 | PL!-pb2-005-PP, PL!-pb2-005-R, PL!N-bp7-024-N, PL!S-bp2-023-SECL |

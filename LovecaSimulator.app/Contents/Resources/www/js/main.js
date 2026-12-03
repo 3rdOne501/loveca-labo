@@ -187,6 +187,7 @@ function applyPageAutoScale() {
     syncIosFaceIdClass();
     syncPageZoomControlUi(saved, s);
     window.dispatchEvent(new Event("llocg-page-scale"));
+    scheduleButtonParaSides();
   } catch (_) {
     /* noop */
   }
@@ -240,6 +241,46 @@ function wirePageZoomControl() {
 
 applyPageAutoScale();
 window.addEventListener("resize", applyPageAutoScale);
+
+/** ターン開始・ライブ開始ボタンの内側線を、斜辺と同じ角度にする。 */
+var buttonParaSideQueued = false;
+var BUTTON_PARA_SIDE_IDS = [
+  "btn-turn-start",
+  "btn-hand-mobile-turn",
+  "btn-hand-dock-turn",
+  "btn-live-turn-primary",
+  "btn-live-turn-begin",
+];
+function syncButtonParaSides() {
+  var raw = getComputedStyle(document.documentElement).getPropertyValue("--para-inset");
+  var inset = parseFloat(raw);
+  if (!isFinite(inset) || inset <= 0) inset = 4.7;
+  for (var i = 0; i < BUTTON_PARA_SIDE_IDS.length; i++) {
+    var el = document.getElementById(BUTTON_PARA_SIDE_IDS[i]);
+    if (!el) continue;
+    var h = el.offsetHeight;
+    if (h < 8) continue;
+    var value = Math.atan(inset / h).toFixed(4) + "rad";
+    if (el.style.getPropertyValue("--para-side") !== value) el.style.setProperty("--para-side", value);
+  }
+}
+function scheduleButtonParaSides() {
+  if (buttonParaSideQueued) return;
+  buttonParaSideQueued = true;
+  requestAnimationFrame(function () {
+    buttonParaSideQueued = false;
+    syncButtonParaSides();
+  });
+}
+scheduleButtonParaSides();
+window.addEventListener("resize", scheduleButtonParaSides);
+if (window.ResizeObserver) {
+  var buttonParaSideObserver = new ResizeObserver(scheduleButtonParaSides);
+  for (var buttonParaSideIndex = 0; buttonParaSideIndex < BUTTON_PARA_SIDE_IDS.length; buttonParaSideIndex++) {
+    var buttonParaSideEl = document.getElementById(BUTTON_PARA_SIDE_IDS[buttonParaSideIndex]);
+    if (buttonParaSideEl) buttonParaSideObserver.observe(buttonParaSideEl);
+  }
+}
 
 try {
   var buildMeta = document.querySelector('meta[name="loveca-build"]');

@@ -115288,7 +115288,7 @@
         "img": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!SP-PR-036-PR2.png",
         "name": "鬼塚冬毬",
         "product": "PRカード",
-        "type": "メンバー",
+        "type": "エネルギー",
         "rare": "PR+",
         "series": "ラブライブ！スーパースター!!",
         "unit": "5yncri5e!",
@@ -121515,7 +121515,7 @@
         "product": "PRカード",
         "type": "メンバー",
         "rare": "PR",
-        "series": "μ's",
+        "series": "ラブライブ！",
         "unit": "Printemps",
         "cost": 13,
         "base_heart": {
@@ -121814,5 +121814,46 @@
             }
         ],
         "_img": "img/cards/PR/PL!SP-PR-037-PR2.png"
+    },
+    "PL!HS-PR-044-PR": {
+        "card_no": "PL!HS-PR-044-PR",
+        "img": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!HS-PR-044-PR.png",
+        "name": "徒町小鈴",
+        "product": "PRカード",
+        "type": "メンバー",
+        "rare": "PR",
+        "series": "ラブライブ！蓮ノ空女学院スクールアイドルクラブ",
+        "unit": "DOLLCHESTRA",
+        "cost": 4,
+        "base_heart": {
+            "heart05": 2
+        },
+        "blade": 1,
+        "ability": "{{jyouji.png|常時}}自分のステージにコスト13以上のメンバーがいるかぎり、このメンバーが元々持つ{{icon_blade.png|ブレード}}の数は3つになる。",
+        "faq": [],
+        "rare_list": [
+            {
+                "card_no": "PL!HS-PR-044-PR",
+                "name": "徒町小鈴"
+            }
+        ],
+        "_img": "img/cards/PR/PL!HS-PR-044-PR.png"
+    },
+    "PL!HS-PR-047-PR": {
+        "card_no": "PL!HS-PR-047-PR",
+        "img": "https://llofficial-cardgame.com/wordpress/wp-content/images/cardlist/PR/PL!HS-PR-047-PR.png",
+        "name": "蓮ノ空女学院スクールアイドルクラブ",
+        "product": "PRカード",
+        "type": "エネルギー",
+        "rare": "PR",
+        "series": "ラブライブ！蓮ノ空女学院スクールアイドルクラブ",
+        "faq": [],
+        "rare_list": [
+            {
+                "card_no": "PL!HS-PR-047-PR",
+                "name": "蓮ノ空女学院スクールアイドルクラブ"
+            }
+        ],
+        "_img": "img/cards/PR/PL!HS-PR-047-PR.png"
     }
 }

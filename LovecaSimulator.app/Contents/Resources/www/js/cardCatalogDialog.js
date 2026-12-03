@@ -586,7 +586,8 @@ function mountHandStageActionsInEffectSlot(act, dlg) {
   if (!mount) return;
   var hasEnter = !!(act && typeof act.onStage === "function");
   var hasUnder = !!(act && typeof act.onPlaceUnder === "function");
-  if (!hasEnter && !hasUnder) {
+  var hasReturnUnder = !!(act && typeof act.onReturnUnderToHand === "function");
+  if (!hasEnter && !hasUnder && !hasReturnUnder) {
     mount.hidden = true;
     mount.innerHTML = "";
     return;
@@ -602,7 +603,10 @@ function mountHandStageActionsInEffectSlot(act, dlg) {
       stageSideButtonHtml("right", "右サイド", "data-stage-side") +
       "</div>";
   }
-  if (hasUnder) {
+  if (hasReturnUnder) {
+    html +=
+      '<button type="button" class="btn sm primary dlg-card-catalog-under-return">このメンバーを手札に戻す</button>';
+  } else if (hasUnder) {
     html +=
       '<button type="button" class="btn sm primary dlg-card-catalog-under-open">メンバーの下に置く</button>' +
       '<div class="dlg-card-catalog-under-picker" hidden>' +
@@ -633,6 +637,21 @@ function mountHandStageActionsInEffectSlot(act, dlg) {
       }
     });
   });
+  var underReturn = mount.querySelector(".dlg-card-catalog-under-return");
+  if (underReturn) {
+    underReturn.addEventListener("click", function () {
+      try {
+        dlg.close();
+      } catch (_) {
+        /* noop */
+      }
+      try {
+        act.onReturnUnderToHand();
+      } catch (e) {
+        console.error(e);
+      }
+    });
+  }
   var underOpen = mount.querySelector(".dlg-card-catalog-under-open");
   var underPicker = mount.querySelector(".dlg-card-catalog-under-picker");
   if (underOpen && underPicker) {

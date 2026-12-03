@@ -3300,7 +3300,7 @@ export function mountSimulator(
     return sum;
   }
 
-  function eachStageColumnMemberInsts() {
+  function eachStageColumnAllMemberInsts() {
     /** @type {*[]} */
     var out = [];
     ["left", "center", "right"].forEach(function (col) {
@@ -3311,6 +3311,16 @@ export function mountSimulator(
     return out;
   }
 
+  /**
+   * 面にいるメンバーだけ。
+   * メンバーの下にあるカードは場のメンバーではない（総合ルール 4.5.5 / 4.5.6）。
+   */
+  function eachStageColumnMemberInsts() {
+    return eachStageColumnAllMemberInsts().filter(function (m) {
+      return memberIsStageStackTop(m);
+    });
+  }
+
   function eachOpponentStageColumnMemberInsts() {
     if (isDualOpponentBoardMode()) {
       var oppSnap = getInactiveOpponentSnapshot();
@@ -3318,9 +3328,13 @@ export function mountSimulator(
       /** @type {*[]} */
       var dualOut = [];
       ["left", "center", "right"].forEach(function (col) {
-        (oppSnap.stage[col] || []).forEach(function (c) {
-          if (c && c.type === T_MEMBER) dualOut.push(c);
-        });
+        var arr = oppSnap.stage[col] || [];
+        for (var di = arr.length - 1; di >= 0; di--) {
+          if (arr[di] && arr[di].type === T_MEMBER) {
+            dualOut.push(arr[di]);
+            break;
+          }
+        }
       });
       return dualOut;
     }
@@ -3359,15 +3373,17 @@ export function mountSimulator(
       var col = cols[ci];
       var found = false;
       var names = {};
-      (state.stage[col] || []).forEach(function (m) {
-        if (!m || m.type !== T_MEMBER) return;
-        var mc = mergedCatalogCard(m);
-        if (!catalogCardMatchesGroupTag(mc, seriesTag)) return;
-        var nm = String(mc.name || "");
-        if (!nm || names[nm]) return;
-        names[nm] = true;
-        found = true;
-      });
+      var topDistinct = stageColumnTopMember(col);
+      if (topDistinct && topDistinct.type === T_MEMBER && topDistinct._soloOpponentProxy !== true) {
+        var mcDistinct = mergedCatalogCard(topDistinct);
+        if (catalogCardMatchesGroupTag(mcDistinct, seriesTag)) {
+          var nmDistinct = String(mcDistinct.name || "");
+          if (nmDistinct && !names[nmDistinct]) {
+            names[nmDistinct] = true;
+            found = true;
+          }
+        }
+      }
       if (!found) return false;
     }
     return true;
@@ -3379,10 +3395,15 @@ export function mountSimulator(
     for (var ci = 0; ci < cols.length; ci++) {
       var col = cols[ci];
       var found = false;
-      (state.stage[col] || []).forEach(function (m) {
-        if (!m || m.type !== T_MEMBER) return;
-        if (catalogCardMatchesGroupTag(mergedCatalogCard(m), seriesTag)) found = true;
-      });
+      var topAny = stageColumnTopMember(col);
+      if (
+        topAny &&
+        topAny.type === T_MEMBER &&
+        topAny._soloOpponentProxy !== true &&
+        catalogCardMatchesGroupTag(mergedCatalogCard(topAny), seriesTag)
+      ) {
+        found = true;
+      }
       if (!found) return false;
     }
     return true;
@@ -3934,6 +3955,24 @@ export function mountSimulator(
       } catch (_) {
         /* noop */
       }
+    }
+    return true;
+  }
+
+  /** メンバーの下にあるメンバーを手札へ戻す。場に出ていた扱いにはしない。 */
+  function returnUnderMemberToHand(inst) {
+    if (!inst || inst.type !== T_MEMBER || !stageCardIsBeneathMember(inst)) return false;
+    pushHistoryBefore("under-member-to-hand");
+    if (!detachCardInstFromBoard(inst)) return false;
+    delete inst._placedAsUnderMember;
+    inst.lcWait = false;
+    inst.lcActive = true;
+    inst.isRotated = false;
+    state.hand.push(inst);
+    try {
+      syncJoujiPassiveEffectsAll();
+    } catch (_) {
+      /* noop */
     }
     return true;
   }
@@ -7478,7 +7517,7 @@ export function mountSimulator(
     );
     allZonesFlat().forEach(function (c) {
       if (!c || c.type !== T_MEMBER) return;
-      var onBoard = memberIsOnStageOrLiveSlot(c);
+      var onBoard = memberIsOnStageOrLiveSlot(c) && !stageCardIsBeneathMember(c);
       var inHand = memberInstanceIsInHand(c);
       if (!onBoard && !inHand) return;
       var card = mergedCatalogCard(c);
@@ -8126,12 +8165,10 @@ export function mountSimulator(
   }
 
   function memberIsOnStageOrLiveSlot(memberInst) {
-    return !!(
-      memberInst &&
-      memberInst.type === T_MEMBER &&
-      memberInst.id != null &&
-      (stageColumnKeyHostingMember(memberInst.id) != null || liveSlotColumnKeyHostingCard(memberInst.id) != null)
-    );
+    if (!memberInst || memberInst.type !== T_MEMBER || memberInst.id == null) return false;
+    if (liveSlotColumnKeyHostingCard(memberInst.id) != null) return true;
+    if (stageColumnKeyHostingMember(memberInst.id) == null) return false;
+    return memberIsStageStackTop(memberInst);
   }
 
   /** DB の series に「虹ヶ咲」を含むライブ（公式テキストの「虹ヶ咲ライブ」と対応） */
@@ -8462,6 +8499,33 @@ export function mountSimulator(
     return stageColumnTopMember(col);
   }
 
+  /** ステージ列のどのカードでも列キーを返す（エネルギーの下敷き含む）。 */
+  function stageColumnKeyHostingAnyCard(cardId) {
+    if (!cardId) return null;
+    var keyStr = String(cardId);
+    for (var i = 0; i < 3; i++) {
+      var k = ["left", "center", "right"][i];
+      var slot = state.stage[k] || [];
+      for (var j = 0; j < slot.length; j++) {
+        if (slot[j] && String(slot[j].id) === keyStr) return k;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * 面メンバー以外で、その列の下に敷かれているカード。
+   * メンバー・エネルギー・ライブを含む（総合ルール 4.5.5）。
+   */
+  function stageCardIsBeneathMember(inst) {
+    if (!inst || inst.id == null) return false;
+    var col = stageColumnKeyHostingAnyCard(inst.id);
+    if (!col) return false;
+    var top = stageColumnTopMember(col);
+    if (!top) return false;
+    return String(top.id) !== String(inst.id);
+  }
+
   /** 列で面（一番上）のメンバーか。下置きメンバーは false（総合ルール 4.5.5 / FAQ Q247 趣旨）。 */
   function memberIsStageStackTop(memberInst) {
     if (!memberInst || memberInst.id == null || memberInst.type !== T_MEMBER) return false;
@@ -8598,7 +8662,7 @@ export function mountSimulator(
     var w = 0;
     ["left", "center", "right"].forEach(function (k) {
       state.stage[k].forEach(function (inst) {
-        if (inst.type !== T_MEMBER) return;
+        if (!inst || inst.type !== T_MEMBER || !memberIsStageStackTop(inst)) return;
         ensureCardBoardFields(inst);
         w += memberPlayBonusAllWildcardBump(inst);
       });
@@ -15793,6 +15857,10 @@ export function mountSimulator(
     else if (segArg && typeof segArg === "object") {
       if (segArg.kidouSegIndex != null) kidouSegIndex = segArg.kidouSegIndex;
       if (segArg.liveSegIndex != null) liveSegIndex = segArg.liveSegIndex;
+    }
+    if (stageCardIsBeneathMember(c)) {
+      showToast("メンバーの下にあるカードは、場のカードとして効果を発動できません（総合ルール 4.5.5）");
+      return;
     }
     if (blockPlayActionsDuringEffectDialogPeek()) {
       showToast("「効果を続ける」でダイアログに戻るまで、他の効果は解決できません");
@@ -23681,13 +23749,15 @@ export function mountSimulator(
     var board = getVersusOpponentPublicBoardNow();
     if (!board || !board.stage) return;
     ["left", "center", "right"].forEach(function (col) {
-      (board.stage[col] || []).forEach(function (pc) {
-        var inst = publicVersusCardToPickInst(pc, "ステージ " + col);
-        if (!inst) return;
-        if (inst.type !== T_MEMBER && inst.type !== "メンバー") return;
+      var arr = board.stage[col] || [];
+      for (var oi = arr.length - 1; oi >= 0; oi--) {
+        var inst = publicVersusCardToPickInst(arr[oi], "ステージ " + col);
+        if (!inst) continue;
+        if (inst.type !== T_MEMBER && inst.type !== "メンバー") continue;
         inst._onlineStageCol = col;
         fn(inst, col);
-      });
+        break;
+      }
     });
   }
 
@@ -40606,7 +40676,7 @@ export function mountSimulator(
   }
 
   function memberKidouGlowOnStage(mc, cardInst) {
-    if (mc.type !== T_MEMBER || !stageColumnKeyHostingMember(cardInst.id)) return false;
+    if (mc.type !== T_MEMBER || !memberIsStageStackTop(cardInst)) return false;
     if (!canUseKidouEffectsNow()) return false;
     if (versusMatchPhaseActive() && versusSession.remoteMatch) {
       var kidouRole = getVersusPlayRole();
@@ -40659,7 +40729,9 @@ export function mountSimulator(
       state.playLiveStartGlowActive = false;
       return;
     }
-    var cards = collectStageAndLiveBoardCards();
+    var cards = collectStageAndLiveBoardCards().filter(function (c) {
+      return !stageCardIsBeneathMember(c);
+    });
     var withStart = cards.filter(function (c) {
       if (instBlockedFromLiveStartEffect(c)) return false;
       return memberHasLiveStartAbility(mergedCatalogCard(c)) || collectMirrorUnderLiveStartSources(c).length > 0;
@@ -40693,6 +40765,7 @@ export function mountSimulator(
    */
   function instEligibleForLiveSuccessTrigger(inst) {
     if (!inst || inst.id == null) return false;
+    if (stageCardIsBeneathMember(inst)) return false;
     var mc = mergedCatalogCard(inst);
     if (mc.type === T_LIVE) {
       return liveSlotColumnKeyHostingCard(inst.id) != null;
@@ -40730,7 +40803,9 @@ export function mountSimulator(
     }
     clearLiveSuccessActivationOffPlayZones();
     clearLiveSuccessActivationOffSuccessfulLiveArea();
-    var cards = collectStageAndLiveBoardCards();
+    var cards = collectStageAndLiveBoardCards().filter(function (c) {
+      return !stageCardIsBeneathMember(c);
+    });
     var markedAny = false;
     cards.forEach(function (c) {
       if (!instEligibleForLiveSuccessTrigger(c)) return;
@@ -40793,6 +40868,7 @@ export function mountSimulator(
     /** @type {{ glowClasses: string[], effectIcon: string | null, effectGlowKind: string | null }} */
     var out = { glowClasses: [], effectIcon: null, effectGlowKind: null };
     if (!c || !zoneId) return out;
+    if (stageCardIsBeneathMember(c)) return out;
     if (isEffectDialogBoardPeekActive()) return out;
     var skipDecorGlow = isLightweightPlayMode();
     ensureCardBoardFields(c);
@@ -41226,6 +41302,9 @@ export function mountSimulator(
       var inst = findCardInstById(id);
       if (inst && inst.type === T_MEMBER) newlyEntered.push(inst);
     });
+    newlyEntered = newlyEntered.filter(function (inst) {
+      return inst && memberIsStageStackTop(inst);
+    });
     if (!newlyEntered.length) return;
     newlyEntered.forEach(applyOpponentFrontEntryWait);
     stampToujouBatonFromLowerCostOnEntry(snapBeforeDrag, newlyEntered);
@@ -41287,6 +41366,7 @@ export function mountSimulator(
     var seenKinds = new Set(kinds || ["toujyou", "live_start", "live_success"]);
     function visit(c) {
       if (!c) return;
+      if (stageCardIsBeneathMember(c)) return;
       var mc = mergedCatalogCard(c);
       var kindAct = {
         toujyou: c._toujouEffectActive === true,
@@ -41744,7 +41824,16 @@ export function mountSimulator(
           placeHandMemberOnStageSide(c, side);
         };
       }
-      if (canUnder) {
+      if (stageCardIsBeneathMember(c)) {
+        actions.onReturnUnderToHand = function () {
+          if (returnUnderMemberToHand(c)) {
+            showToast((mergedCatalogCard(c).name || "メンバー") + " を手札に戻しました");
+            render();
+          } else {
+            showToast("手札に戻せませんでした");
+          }
+        };
+      } else if (canUnder) {
         actions.onPlaceUnder = function (side) {
           var host = stageColumnTopMember(side);
           if (!host) {
@@ -41764,7 +41853,7 @@ export function mountSimulator(
           }
         };
       }
-      if (!actions.onStage && !actions.onPlaceUnder) actions = null;
+      if (!actions.onStage && !actions.onPlaceUnder && !actions.onReturnUnderToHand) actions = null;
     }
     openCardCatalogDialog(c, { playMode: true, handStageActions: actions });
     logReplay("card-catalog-detail-open");
@@ -41937,6 +42026,7 @@ export function mountSimulator(
     div.className = "card-item";
     div.dataset.id = c.id;
     div.dataset.type = c.type;
+    if (opts.stageBeneath) div.classList.add("card-item--stage-beneath");
 
     if (opts.forceLiveHorizontal) div.classList.add("card-item--live-h");
     if (c.lcWait === true) div.classList.add("card-item--lc-wait");
@@ -42687,14 +42777,21 @@ export function mountSimulator(
         };
       }
 
-      var showStance = (isStage && c.type === T_MEMBER) || (zoneId === "zone-energy" && c.type === T_ENERGY);
+      var beneathStageMember = isStage && stageCardIsBeneathMember(c);
+      if (beneathStageMember) onRotate = null;
+
+      var showStance =
+        !beneathStageMember &&
+        ((isStage && c.type === T_MEMBER) || (zoneId === "zone-energy" && c.type === T_ENERGY));
 
       var memberHbAdjust =
+        !beneathStageMember &&
         c.type === T_MEMBER &&
         (isStage || isLiveBoard) &&
         !(liveSlotFaceDown && isLiveBoard);
 
       var stageVeteranGlow =
+        !beneathStageMember &&
         !isLightweightPlayMode() &&
         isStage &&
         c.type === T_MEMBER &&
@@ -42738,6 +42835,7 @@ export function mountSimulator(
         pendingEffectKinds: playGlow.pendingEffectKinds,
         hostZoneId: zoneId,
         cardType: c.type,
+        stageBeneath: beneathStageMember,
         joujiActiveBadge:
           (isStage || isLiveBoard) &&
           c.type === T_MEMBER &&
@@ -48277,15 +48375,26 @@ export function mountSimulator(
    * 各 `.stage-slot.card-strip` にぶら下がっているエネルギー枚数を CSS 変数で公開する。
    * CSS 側がこの数だけ左に translateX してメンバーを中心に戻す。
    */
+  /** 2枚までは9割。3枚目から1枚増えるごとに隠れを1%足す（上限99%）。 */
+  function stageUnderOverlapFrac(cardCount) {
+    var n = Math.floor(Number(cardCount) || 0);
+    var covered = 0.9 + Math.max(0, n - 2) * 0.01;
+    if (covered > 0.99) covered = 0.99;
+    return -covered;
+  }
+
   function syncStageSlotEnergyCountVars() {
     var slots = document.querySelectorAll(".stage-slot.card-strip");
     for (var i = 0; i < slots.length; i++) {
       var slot = slots[i];
+      var cards = slot.querySelectorAll(":scope > .card-item");
       var underN = 0;
-      slot.querySelectorAll(".card-item").forEach(function (n) {
+      cards.forEach(function (n) {
         if (n && n.dataset && n.dataset.type !== T_MEMBER) underN++;
       });
       slot.style.setProperty("--energy-count", String(underN));
+      slot.style.setProperty("--stage-under-overlap-frac", String(stageUnderOverlapFrac(cards.length)));
+      slot.style.removeProperty("--stage-stack-shift");
     }
   }
 
@@ -50306,10 +50415,6 @@ export function mountSimulator(
         cancelDeckLiveSimDeferred();
         renderSynchronouslyOnce();
         cancelDeckLiveSimDeferred();
-        try {
-          runDeckLiveSimHeavy();
-        } catch (_) {}
-        cancelDeckLiveSimDeferred();
         var restoreScore = null;
         try {
           restoreScore = applyScreenshotLiveSuccessScoreDom();
@@ -50336,8 +50441,10 @@ export function mountSimulator(
         return restoreProb;
       },
     })
-      .then(function () {
-        showToast("盤面スクショを保存しました（ライブ・ステージ・エネ・手札／区画枠あり）");
+      .then(function (saved) {
+        if (saved && saved.via === "photos") showToast("写真に保存しました");
+        else if (saved && saved.via === "share") showToast("共有シートから写真に保存できます");
+        else showToast("写真に保存できなかったため、ダウンロードしました");
       })
       .catch(function (e) {
         showToast(

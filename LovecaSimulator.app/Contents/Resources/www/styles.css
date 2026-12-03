@@ -5481,6 +5481,9 @@ body.play-mode .stage-slot .card-item[data-type="メンバー"] {
 body.play-mode .stage-slot .card-item + .card-item {
   margin-left: calc(var(--loveca-play-w) * var(--stage-under-overlap-frac));
 }
+body.play-mode .stage-slot .card-item--stage-beneath {
+  cursor: default;
+}
 body.play-mode .stage-slot .card-item:not([data-type="メンバー"]) .card-art-wrap {
   display: block;
   line-height: 0;
@@ -5526,8 +5529,8 @@ body.play-mode .stage-slot.card-strip .card-item[data-type="メンバー"] .card
   width: calc(var(--loveca-play-w) * 1.26);
 }
 body.play-mode .stage-slot.card-strip {
-  /* 下敷き1枚ごとに見える幅10%ぶん、スロット全体を左へ寄せてメンバーを中央に */
-  transform: translateX(calc(var(--loveca-play-w) * -0.05 * var(--energy-count, 0)));
+  /* 見える幅の半分だけ左へ寄せる。重なりが強くなると見える幅も狭くなる */
+  transform: translateX(calc(var(--loveca-play-w) * (var(--stage-under-overlap-frac) + 1) * -0.5 * var(--energy-count, 0)));
   transform-origin: top center;
 }
 body.play-mode .stage-slot.card-strip .card-stance-bar,
@@ -14722,84 +14725,97 @@ body.play-mode .card-item--energy-wait-flip .card-img {
 }
 
 /* 盤面画像保存: 操作UIだけ消す（フォント・盤面サイズはそのまま） */
-body.play-board-exporting .play-undo-redo-cluster,
-body.play-board-exporting .zone-block-snapshots,
-body.play-board-exporting .card-effect-resolve-btn,
-body.play-board-exporting .card-effect-resolve-btn-row,
-body.play-board-exporting .card-effect-icon-host,
-body.play-board-exporting .card-live-send,
-body.play-board-exporting .play-board-chrome-host,
-body.play-board-exporting .live-phase-rail,
-body.play-board-exporting .play-effect-chain-band,
-body.play-board-exporting #btn-live-turn-primary,
-body.play-board-exporting #btn-live-turn-begin,
-body.play-board-exporting #btn-live-turn-end,
-body.play-board-exporting #btn-mulligan-execute,
-body.play-board-exporting #btn-reset-game,
-body.play-board-exporting .energy-fold__controls,
-body.play-board-exporting .energy-fold__hint,
-body.play-board-exporting .hint,
-body.play-board-exporting .zone-inline-help,
-body.play-board-exporting .play-top-fixed-strip__toggle,
-body.play-board-exporting #section-resolution-zone .btn-row,
-body.play-board-exporting .live-need-heart-adjust-btn,
-body.play-board-exporting .live-score-bonus-controls,
-body.play-board-exporting .first-player-badge,
-body.play-board-exporting .hand-zone-actions,
-body.play-board-exporting .hand-stick-fold__hint,
-body.play-board-exporting #versus-phase-live-banner-mount,
-body.play-board-exporting .live-turn-stats-summary-hint,
-body.play-board-exporting .live-stats-zone-hint-block,
-body.play-board-exporting .play-top-success-live-hint {
+.play-board-export-root .play-undo-redo-cluster,
+.play-board-export-root .zone-block-snapshots,
+.play-board-export-root .card-effect-resolve-btn,
+.play-board-export-root .card-effect-resolve-btn-row,
+.play-board-export-root .card-effect-icon-host,
+.play-board-export-root .card-live-send,
+.play-board-export-root .play-board-chrome-host,
+.play-board-export-root .live-phase-rail,
+.play-board-export-root .play-effect-chain-band,
+.play-board-export-root #btn-live-turn-primary,
+.play-board-export-root #btn-live-turn-begin,
+.play-board-export-root #btn-live-turn-end,
+.play-board-export-root #btn-mulligan-execute,
+.play-board-export-root #btn-reset-game,
+.play-board-export-root .energy-fold__controls,
+.play-board-export-root .energy-fold__hint,
+.play-board-export-root .hint,
+.play-board-export-root .zone-inline-help,
+.play-board-export-root .play-top-fixed-strip__toggle,
+.play-board-export-root #section-resolution-zone .btn-row,
+.play-board-export-root .live-need-heart-adjust-btn,
+.play-board-export-root .live-score-bonus-controls,
+.play-board-export-root .first-player-badge,
+.play-board-export-root .hand-zone-actions,
+.play-board-export-root .hand-stick-fold__hint,
+.play-board-export-root #versus-phase-live-banner-mount,
+.play-board-export-root .live-turn-stats-summary-hint,
+.play-board-export-root .live-stats-zone-hint-block,
+.play-board-export-root .play-top-success-live-hint,
+.play-board-export-root #play-match-log-mount,
+.play-board-export-root .versus-match-log-panel,
+.play-board-export-root #versus-match-log-panel {
   display: none !important;
 }
 
 /* スクショモード: 解決帯・長文ヒント等は畳む（エネ／ステージ／ライブ区画は残す） */
-body.play-board-exporting.play-board-export-shot #play-top-fixed-strip,
-body.play-board-exporting.play-board-export-shot .live-area-hint,
-body.play-board-exporting.play-board-export-shot #live-turn-stats-wrap,
-body.play-board-exporting.play-board-export-shot .stage-area-hint,
-body.play-board-exporting.play-board-export-shot .chrome-live-prob-mobile-slot,
-body.play-board-exporting.play-board-export-shot .live-prob-toolbar-inline {
+.play-board-export-root.play-board-export-shot #play-top-fixed-strip,
+.play-board-export-root.play-board-export-shot .live-area-hint,
+.play-board-export-root.play-board-export-shot #live-turn-stats-wrap,
+.play-board-export-root.play-board-export-shot .stage-area-hint,
+.play-board-export-root.play-board-export-shot .chrome-live-prob-mobile-slot,
+.play-board-export-root.play-board-export-shot .live-prob-toolbar-inline {
   display: none !important;
 }
 /* エネ区画は見えるが ± と説明文は出さない */
-body.play-board-exporting.play-board-export-shot #energy-fold .energy-fold__controls,
-body.play-board-exporting.play-board-export-shot #energy-fold .hint {
+.play-board-export-root.play-board-export-shot #energy-fold .energy-fold__controls,
+.play-board-export-root.play-board-export-shot #energy-fold .hint {
   display: none !important;
 }
 
 /* スクショ: 横幅・カードサイズに余裕（文字潰れ防止） */
-body.play-board-exporting.play-board-export-shot {
+.play-board-export-root.play-board-export-shot {
   --loveca-play-w: 112px;
+  width: 820px;
 }
-body.play-board-exporting.play-board-export-shot #view-game .col.col-center {
+.play-board-export-root.play-board-export-shot #view-game .col.col-center,
+.play-board-export-root.play-board-export-shot > .col.col-center {
   min-width: 820px !important;
   max-width: none !important;
 }
-body.play-board-exporting.play-board-export-shot #live-row.three-cols,
-body.play-board-exporting.play-board-export-shot .energy-under-stage {
+.play-board-export-root {
+  position: fixed;
+  left: -16000px;
+  top: 0;
+  margin: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.play-board-export-root.play-board-export-shot #live-row.three-cols,
+.play-board-export-root.play-board-export-shot .energy-under-stage {
   transform: none !important;
 }
-body.play-board-exporting.play-board-export-shot #live-row.three-cols,
-body.play-board-exporting.play-board-export-shot .three-cols:has(.stage-slot) {
+.play-board-export-root.play-board-export-shot #live-row.three-cols,
+.play-board-export-root.play-board-export-shot .three-cols:has(.stage-slot) {
   gap: 0.7rem !important;
 }
-body.play-board-exporting.play-board-export-shot .slot-label {
+.play-board-export-root.play-board-export-shot .slot-label {
   font-size: 0.82rem !important;
   letter-spacing: 0.04em;
 }
-body.play-board-exporting.play-board-export-shot .live-area-col-heading,
-body.play-board-exporting.play-board-export-shot .stage-title-bar__h,
-body.play-board-exporting.play-board-export-shot .energy-fold__title {
+.play-board-export-root.play-board-export-shot .live-area-col-heading,
+.play-board-export-root.play-board-export-shot .stage-title-bar__h,
+.play-board-export-root.play-board-export-shot .energy-fold__title {
   font-size: 1.12rem !important;
 }
 
 /* ライブ配置時のみ成功確率を表示（モバイルレイアウトでもデスクトップ枠を強制表示） */
-body.play-board-exporting.play-board-export-shot:not(.play-board-export-has-live) .chrome-live-prob-desktop-inline {
+.play-board-export-root.play-board-export-shot:not(.play-board-export-has-live) .chrome-live-prob-desktop-inline {
   display: none !important;
 }
-body.play-board-exporting.play-board-export-shot.play-board-export-has-live .chrome-live-prob-desktop-inline {
+.play-board-export-root.play-board-export-shot.play-board-export-has-live .chrome-live-prob-desktop-inline {
   display: flex !important;
   flex: 1 1 auto;
   min-width: 12rem;
@@ -14807,31 +14823,31 @@ body.play-board-exporting.play-board-export-shot.play-board-export-has-live .chr
   justify-content: flex-start;
   padding: 0.15rem 0.35rem;
 }
-body.play-board-exporting.play-board-export-shot.play-board-export-has-live .deck-live-sim-summary.deck-live-sim-summary--desktop-toolbar,
-body.play-board-exporting.play-board-export-shot.play-board-export-has-live .deck-live-sim-summary.deck-live-sim-summary--desktop-toolbar-muted {
+.play-board-export-root.play-board-export-shot.play-board-export-has-live .deck-live-sim-summary.deck-live-sim-summary--desktop-toolbar,
+.play-board-export-root.play-board-export-shot.play-board-export-has-live .deck-live-sim-summary.deck-live-sim-summary--desktop-toolbar-muted {
   margin: 0 !important;
   font-size: 0.98rem !important;
   line-height: 1.35 !important;
   text-align: left;
   white-space: normal;
 }
-body.play-board-exporting .card-item--play-kidou-glow,
-body.play-board-exporting .card-item--play-toujou-glow,
-body.play-board-exporting .card-item--play-live-start-glow,
-body.play-board-exporting .card-item--play-live-success-glow,
-body.play-board-exporting .card-item--stage-veteran-glow {
+.play-board-export-root .card-item--play-kidou-glow,
+.play-board-export-root .card-item--play-toujou-glow,
+.play-board-export-root .card-item--play-live-start-glow,
+.play-board-export-root .card-item--play-live-success-glow,
+.play-board-export-root .card-item--stage-veteran-glow {
   animation: none !important;
   filter: none !important;
   box-shadow: none !important;
 }
-body.play-board-exporting .card-item--play-kidou-glow .card-img,
-body.play-board-exporting .card-item--play-toujou-glow .card-img,
-body.play-board-exporting .card-item--play-live-start-glow .card-img,
-body.play-board-exporting .card-item--play-live-success-glow .card-img {
+.play-board-export-root .card-item--play-kidou-glow .card-img,
+.play-board-export-root .card-item--play-toujou-glow .card-img,
+.play-board-export-root .card-item--play-live-start-glow .card-img,
+.play-board-export-root .card-item--play-live-success-glow .card-img {
   filter: none !important;
   box-shadow: none !important;
 }
-body.play-board-exporting #play-board-export-hand {
+.play-board-export-root #play-board-export-hand {
   margin-top: 0.55rem;
 }
 
@@ -14839,19 +14855,19 @@ body.play-board-exporting #play-board-export-hand {
  * スクショ手札: メンバーは height:auto で画像ごとに高さが変わり、
  * ライブは --card-h 固定のため左右だけ小さく見える。枠サイズを統一する。
  */
-body.play-board-exporting.play-board-export-shot :is(#zone-hand, #play-board-export-hand) .card-item {
+.play-board-export-root.play-board-export-shot :is(#zone-hand, #play-board-export-hand) .card-item {
   width: var(--loveca-play-w) !important;
   height: var(--loveca-play-h) !important;
   flex-shrink: 0 !important;
 }
-body.play-board-exporting.play-board-export-shot :is(#zone-hand, #play-board-export-hand) .card-item .card-img:not(.rotated) {
+.play-board-export-root.play-board-export-shot :is(#zone-hand, #play-board-export-hand) .card-item .card-img:not(.rotated) {
   width: 100% !important;
   height: var(--loveca-play-h) !important;
   max-height: none !important;
   object-fit: cover !important;
   object-position: center center !important;
 }
-body.play-board-exporting.play-board-export-shot :is(#zone-hand, #play-board-export-hand) .card-item .card-img.rotated {
+.play-board-export-root.play-board-export-shot :is(#zone-hand, #play-board-export-hand) .card-item .card-img.rotated {
   width: var(--loveca-play-h) !important;
   height: var(--loveca-play-w) !important;
   object-fit: cover !important;
@@ -14859,8 +14875,8 @@ body.play-board-exporting.play-board-export-shot :is(#zone-hand, #play-board-exp
 }
 
 /* スクショ時: ターン数字は従来サイズ、成功確率の数字・％は大きめピンク発光 */
-body.play-board-exporting .play-turn-badge__n,
-body.play-board-exporting .deck-live-sim-line-hit {
+.play-board-export-root .play-turn-badge__n,
+.play-board-export-root .deck-live-sim-line-hit {
   font-family: var(--font-display) !important;
   font-size: 1.42rem !important;
   font-weight: 900 !important;
@@ -14870,12 +14886,12 @@ body.play-board-exporting .deck-live-sim-line-hit {
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 14px rgba(255, 220, 255, 0.95) !important;
 }
-body.play-board-exporting .deck-odds-pct,
-body.play-board-exporting .deck-odds-pct--hero,
-body.play-board-exporting .deck-live-sim-summary.has-prob-color .deck-odds-pct,
-body.play-board-exporting .deck-live-sim-summary.has-prob-color .deck-odds-pct--hero,
-body.play-board-exporting.play-board-export-shot .chrome-live-prob-desktop-inline .deck-odds-pct,
-body.play-board-exporting.play-board-export-shot .chrome-live-prob-desktop-inline .deck-odds-pct--hero {
+.play-board-export-root .deck-odds-pct,
+.play-board-export-root .deck-odds-pct--hero,
+.play-board-export-root .deck-live-sim-summary.has-prob-color .deck-odds-pct,
+.play-board-export-root .deck-live-sim-summary.has-prob-color .deck-odds-pct--hero,
+.play-board-export-root.play-board-export-shot .chrome-live-prob-desktop-inline .deck-odds-pct,
+.play-board-export-root.play-board-export-shot .chrome-live-prob-desktop-inline .deck-odds-pct--hero {
   font-family: var(--font-display) !important;
   font-size: 2.35rem !important;
   font-weight: 900 !important;
@@ -14895,38 +14911,111 @@ body.play-board-exporting.play-board-export-shot .chrome-live-prob-desktop-inlin
 }
 
 /* 記事用のみ: ライブカードをステージメンバー相当の縦スロットへ（横長原画は export JS で 90°）。スクショモードは画面どおり */
-body.play-board-exporting:not(.play-board-export-shot) #live-row .live-slot.card-strip {
+.play-board-export-root:not(.play-board-export-shot) #live-row .live-slot.card-strip {
   min-height: calc(var(--loveca-play-h) * 1.35 + 36px);
   padding: 10px 8px;
 }
-body.play-board-exporting:not(.play-board-export-shot) #live-row .live-slot .card-item {
+.play-board-export-root:not(.play-board-export-shot) #live-row .live-slot .card-item {
   width: calc(var(--loveca-play-w) * 1.35);
 }
-body.play-board-exporting:not(.play-board-export-shot) #live-row .live-slot .card-item:not(.card-item--live-h) .card-img:not(.rotated) {
+.play-board-export-root:not(.play-board-export-shot) #live-row .live-slot .card-item:not(.card-item--live-h) .card-img:not(.rotated) {
   width: calc(var(--loveca-play-w) * 1.35);
   height: calc(var(--loveca-play-h) * 1.35);
   object-fit: contain;
   object-position: center center;
 }
-body.play-board-exporting:not(.play-board-export-shot) #live-row .live-slot .card-item.card-item--live-h .card-img.rotated {
+.play-board-export-root:not(.play-board-export-shot) #live-row .live-slot .card-item.card-item--live-h .card-img.rotated {
   width: calc(var(--loveca-play-w) * 1.35);
   height: auto;
 }
-body.play-board-exporting:not(.play-board-export-shot) #live-row .live-slot .card-item.card-item--live-h {
+.play-board-export-root:not(.play-board-export-shot) #live-row .live-slot .card-item.card-item--live-h {
   width: calc(var(--loveca-play-w) * 1.35);
 }
-body.play-board-exporting:not(.play-board-export-shot) .success-live-strip .card-item[data-type="ライブ"] .card-img:not(.rotated) {
+.play-board-export-root:not(.play-board-export-shot) .success-live-strip .card-item[data-type="ライブ"] .card-img:not(.rotated) {
   width: var(--loveca-play-w);
   height: var(--loveca-play-h);
   object-fit: contain;
   object-position: center center;
 }
 
+/* 盤面保存中: 画面を固定し、テキストウインドウとゲージだけ動かす */
+html.play-board-export-locking,
+html.play-board-export-locking body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+html.play-board-export-locking body {
+  touch-action: none;
+}
+html.play-board-export-locking #view-game,
+html.play-board-export-locking #view-game * {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+html.play-board-export-locking #play-match-log-mount,
+html.play-board-export-locking .versus-match-log-panel {
+  display: none !important;
+}
+.board-shot-save-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 1rem)
+    calc(env(safe-area-inset-right, 0px) + 1rem)
+    calc(env(safe-area-inset-bottom, 0px) + 1rem)
+    calc(env(safe-area-inset-left, 0px) + 1rem);
+  background: rgba(8, 6, 14, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+}
+.board-shot-save-lock--hold {
+  background: #100818;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.board-shot-save-window {
+  width: min(22rem, calc(100vw - 2.5rem));
+  max-width: 22rem;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+.board-shot-save-window__text {
+  margin: 0.15rem 0 0.85rem;
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.45;
+  text-align: center;
+}
+.board-shot-save-gauge {
+  height: 0.62rem;
+  margin: 0 0.15rem 0.35rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 176, 210, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.board-shot-save-gauge__fill {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff4f9f 0%, #ffd0ea 100%);
+  box-shadow: 0 0 10px rgba(255, 120, 180, 0.65);
+}
+
 /* スクショ時: ハート／バッジ画像は即時表示 */
-body.play-board-exporting img.heart-slot-art-ico,
-body.play-board-exporting img.status-inline-game-icon,
-body.play-board-exporting img.card-member-bonus-blade-ico,
-body.play-board-exporting img.card-yell-float-ico {
+.play-board-export-root img.heart-slot-art-ico,
+.play-board-export-root img.status-inline-game-icon,
+.play-board-export-root img.card-member-bonus-blade-ico,
+.play-board-export-root img.card-yell-float-ico {
   visibility: visible !important;
   opacity: 1 !important;
 }
@@ -16617,7 +16706,8 @@ body.tourney-deck-view-open {
     .dlg-proxy-print-drag,
     .deck-peek-bh-pill-btn,
     .deck-library-tile-thumb-btn,
-    .card-live-send
+    .card-live-send,
+    .card-thumb-fav
   ) {
     border-radius: 0 !important;
     clip-path: var(--para-clip) !important;
@@ -16639,7 +16729,8 @@ body.tourney-deck-view-open {
     .dlg-proxy-print-drag,
     .deck-peek-bh-pill-btn,
     .deck-library-tile-thumb-btn,
-    .card-live-send
+    .card-live-send,
+    .card-thumb-fav
   ):hover,
   :is(button, .btn, a.btn, summary, [role="button"]):not(
     .tierlist-card,
@@ -16651,7 +16742,8 @@ body.tourney-deck-view-open {
     .dlg-proxy-print-drag,
     .deck-peek-bh-pill-btn,
     .deck-library-tile-thumb-btn,
-    .card-live-send
+    .card-live-send,
+    .card-thumb-fav
   ):active,
   :is(button, .btn, a.btn, summary, [role="button"]):not(
     .tierlist-card,
@@ -16663,7 +16755,8 @@ body.tourney-deck-view-open {
     .dlg-proxy-print-drag,
     .deck-peek-bh-pill-btn,
     .deck-library-tile-thumb-btn,
-    .card-live-send
+    .card-live-send,
+    .card-thumb-fav
   ):disabled {
     box-shadow: none !important;
   }
@@ -16677,7 +16770,8 @@ body.tourney-deck-view-open {
     .dlg-proxy-print-drag,
     .deck-peek-bh-pill-btn,
     .deck-library-tile-thumb-btn,
-    .card-live-send
+    .card-live-send,
+    .card-thumb-fav
   ):focus-visible {
     outline: none !important;
   }
@@ -16689,6 +16783,61 @@ body.tourney-deck-view-open {
   }
   .card-resolution-bh-btn {
     padding-inline: calc(var(--para-inset) * 0.45);
+  }
+
+  /* ターン開始・ライブターン開始・ライブ開始だけ、斜辺に沿う内側線と四隅ランプ */
+  :is(
+    #btn-turn-start,
+    #btn-hand-mobile-turn,
+    #btn-hand-dock-turn,
+    #btn-live-turn-primary,
+    #btn-live-turn-begin
+  ) {
+    --fx-btn-lamp: #ffe6f4;
+    position: relative;
+    filter:
+      drop-shadow(0.8px 0 0 var(--fx-btn-lamp))
+      drop-shadow(-0.8px 0 0 var(--fx-btn-lamp))
+      drop-shadow(0 0.8px 0 var(--fx-btn-lamp))
+      drop-shadow(0 -0.8px 0 var(--fx-btn-lamp)) !important;
+  }
+  :is(
+    #btn-turn-start,
+    #btn-hand-mobile-turn,
+    #btn-hand-dock-turn,
+    #btn-live-turn-primary,
+    #btn-live-turn-begin
+  )::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--fx-btn-lamp), var(--fx-btn-lamp)) calc(var(--para-inset) / 2 + 2px) 0 / 1px 100% no-repeat,
+      linear-gradient(var(--fx-btn-lamp), var(--fx-btn-lamp)) calc(100% - var(--para-inset) / 2 - 2px) 0 / 1px 100% no-repeat,
+      linear-gradient(var(--fx-btn-lamp), var(--fx-btn-lamp)) 0 2px / 100% 1px no-repeat,
+      linear-gradient(var(--fx-btn-lamp), var(--fx-btn-lamp)) 0 calc(100% - 3px) / 100% 1px no-repeat;
+    transform-origin: center center;
+    transform: skewX(calc(-1 * var(--para-side, 0.13rad)));
+  }
+  :is(
+    #btn-turn-start,
+    #btn-hand-mobile-turn,
+    #btn-hand-dock-turn,
+    #btn-live-turn-primary,
+    #btn-live-turn-begin
+  )::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at calc(var(--para-inset) + 2px) 3px, #fff 0 0.7px, var(--fx-btn-lamp) 0.9px 2.15px, transparent 2.7px),
+      radial-gradient(circle at calc(100% - 3px) 3px, #fff 0 0.7px, var(--fx-btn-lamp) 0.9px 2.15px, transparent 2.7px),
+      radial-gradient(circle at calc(100% - var(--para-inset) - 2px) calc(100% - 3px), #fff 0 0.7px, var(--fx-btn-lamp) 0.9px 2.15px, transparent 2.7px),
+      radial-gradient(circle at 3px calc(100% - 3px), #fff 0 0.7px, var(--fx-btn-lamp) 0.9px 2.15px, transparent 2.7px);
   }
 
   /* --- ウインドウ（本体は切らない。塗りと枠は ::before） --- */
@@ -17491,32 +17640,23 @@ body.tourney-deck-view-open {
 }
 
 /* ============================================================
-   テキストウインドウ — フューチャーリスティック／フラット
-   平行四辺形を外し、面取りパネル＋ヘアライン枠にする。
+   テキストウインドウ — 面取りプレート＋四隅のランプ
+   枠は border-image。角の切り欠きは透過、ランプはその上に載る。
    ============================================================ */
 @media not print {
   :root {
-    --fx-win-bg: #0a1018;
+    --fx-win-bg: #121a28;
     --fx-win-bg-2: #121a28;
-    --fx-win-line: rgba(120, 210, 255, 0.42);
-    --fx-win-line-soft: rgba(120, 210, 255, 0.18);
-    --fx-win-accent: rgba(255, 90, 170, 0.85);
+    --fx-win-line: rgba(143, 208, 238, 0.9);
+    --fx-win-line-soft: rgba(143, 208, 238, 0.28);
+    --fx-win-accent: #ff5aaa;
     --fx-win-text: #e8f2ff;
-    --fx-win-muted: rgba(180, 210, 235, 0.72);
-    --fx-win-chamfer: 10px;
-    --fx-win-clip: polygon(
-      var(--fx-win-chamfer) 0,
-      calc(100% - var(--fx-win-chamfer)) 0,
-      100% var(--fx-win-chamfer),
-      100% calc(100% - var(--fx-win-chamfer)),
-      calc(100% - var(--fx-win-chamfer)) 100%,
-      var(--fx-win-chamfer) 100%,
-      0 calc(100% - var(--fx-win-chamfer)),
-      0 var(--fx-win-chamfer)
-    );
+    --fx-win-muted: rgba(180, 210, 235, 0.78);
+    --fx-win-chamfer: 11px;
+    --fx-win-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath fill='%23121a28' d='M18 0H46L64 18V46L46 64H18L0 46V18Z'/%3E%3Cpath fill='%23ffffff' fill-opacity='0.08' d='M20 2.2h24v2.2H20z'/%3E%3Cpath fill='%23000000' fill-opacity='0.35' d='M20 58h24v2.6H20z'/%3E%3Cpath fill='none' stroke='%23e7f3fb' stroke-width='2' d='M18 1H46L63 18V46L46 63H18L1 46V18Z'/%3E%3Cpath fill='none' stroke='%239ad6f2' stroke-width='1.6' d='M18 9H46L55 18V46L46 55H18L9 46V18Z'/%3E%3Cg fill='%23ff5aaa'%3E%3Ccircle cx='9' cy='9' r='8' opacity='0.4'/%3E%3Ccircle cx='55' cy='9' r='8' opacity='0.4'/%3E%3Ccircle cx='55' cy='55' r='8' opacity='0.4'/%3E%3Ccircle cx='9' cy='55' r='8' opacity='0.4'/%3E%3C/g%3E%3Cg fill='%23060a10'%3E%3Ccircle cx='9' cy='9' r='6.2'/%3E%3Ccircle cx='55' cy='9' r='6.2'/%3E%3Ccircle cx='55' cy='55' r='6.2'/%3E%3Ccircle cx='9' cy='55' r='6.2'/%3E%3C/g%3E%3Cg fill='%23ff4f9f' stroke='%23ffe3f0' stroke-width='1.1'%3E%3Ccircle cx='9' cy='9' r='4.8'/%3E%3Ccircle cx='55' cy='9' r='4.8'/%3E%3Ccircle cx='55' cy='55' r='4.8'/%3E%3Ccircle cx='9' cy='55' r='4.8'/%3E%3C/g%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='9' cy='9' r='1.6'/%3E%3Ccircle cx='55' cy='9' r='1.6'/%3E%3Ccircle cx='55' cy='55' r='1.6'/%3E%3Ccircle cx='9' cy='55' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
   }
 
-  :is(.app-dialog, .toast, .sample-thumb-pick-dialog, .versus-match-log-panel) {
+  :is(.app-dialog, .toast, .sample-thumb-pick-dialog, .versus-match-log-panel, .board-shot-save-window) {
     --para-fill: transparent;
     --para-frame: transparent;
     --para-glow: transparent;
@@ -17524,48 +17664,26 @@ body.tourney-deck-view-open {
     isolation: isolate;
     position: relative;
     border-radius: 0 !important;
-    clip-path: var(--fx-win-clip);
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, transparent 22%),
-      linear-gradient(180deg, rgba(14, 22, 38, 0.92) 0%, rgba(8, 12, 22, 0.94) 100%) !important;
-    border: 3px solid var(--fx-win-line) !important;
-    outline: 1px solid rgba(255, 90, 170, 0.45);
-    outline-offset: -4px;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-      0 0 0 1px rgba(10, 16, 24, 0.9) !important;
-    backdrop-filter: blur(6px) saturate(1.08) !important;
-    -webkit-backdrop-filter: blur(6px) saturate(1.08) !important;
+    clip-path: none !important;
+    background: transparent !important;
+    border: 22px solid transparent !important;
+    border-image: var(--fx-win-frame) 24 fill / 22px / 0 stretch !important;
+    outline: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     color: var(--fx-win-text);
   }
-  :is(.app-dialog, .toast, .sample-thumb-pick-dialog, .versus-match-log-panel)::before {
+  :is(.app-dialog, .toast, .sample-thumb-pick-dialog, .versus-match-log-panel, .board-shot-save-window)::before,
+  :is(.app-dialog, .toast, .sample-thumb-pick-dialog, .versus-match-log-panel, .board-shot-save-window)::after {
     content: none !important;
     display: none !important;
-  }
-  /* 上辺のアクセントライン（フラット HUD） */
-  :is(.app-dialog, .toast, .sample-thumb-pick-dialog, .versus-match-log-panel)::after {
-    content: "";
-    position: absolute;
-    left: var(--fx-win-chamfer);
-    right: var(--fx-win-chamfer);
-    top: 0;
-    height: 3px;
-    z-index: 1;
-    pointer-events: none;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      var(--fx-win-accent) 18%,
-      var(--fx-win-line) 50%,
-      var(--fx-win-accent) 82%,
-      transparent 100%
-    );
   }
 
   .app-dialog {
     max-width: min(56rem, calc(100vw - 2rem));
-    padding: 1.05rem 1.2rem 1.15rem;
+    padding: 0.35rem 0.85rem 0.55rem;
     letter-spacing: 0.01em;
   }
   .app-dialog::backdrop {
@@ -17587,6 +17705,13 @@ body.tourney-deck-view-open {
   .app-dialog p {
     color: var(--fx-win-muted);
   }
+  .board-shot-save-window.app-dialog {
+    width: min(22rem, calc(100vw - 2.5rem));
+    max-width: 22rem;
+  }
+  .board-shot-save-window__text {
+    color: var(--fx-win-text) !important;
+  }
   .app-dialog__actions {
     border-top: 1px solid var(--fx-win-line-soft);
     margin-top: 0.95rem;
@@ -17595,7 +17720,8 @@ body.tourney-deck-view-open {
 
   .toast {
     max-width: min(92vw, 22rem);
-    padding: 0.55rem 0.9rem;
+    padding: 0.15rem 0.45rem;
+    border-image-width: 12px !important;
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.03em;
@@ -17603,17 +17729,17 @@ body.tourney-deck-view-open {
   }
   .toast--center {
     max-width: min(92vw, 30rem);
-    padding: 0.85rem 1.15rem;
+    padding: 0.45rem 0.75rem;
+    border-image-width: 16px !important;
     font-size: 0.94rem;
-    --fx-win-chamfer: 12px;
   }
 
   .sample-thumb-pick-dialog {
-    --fx-win-chamfer: 12px;
+    border-image-width: 16px !important;
   }
 
   .versus-match-log-panel {
-    --fx-win-chamfer: 8px;
+    border-image-width: 12px !important;
     overflow: hidden;
   }
   .versus-match-log-panel__summary,
