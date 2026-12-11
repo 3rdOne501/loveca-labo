@@ -181635,7 +181635,7 @@
       ]
     }
   ],
-  "generated_at": "2026-12-03T09:13:02.289Z",
+  "generated_at": "2026-12-10T08:10:10.811Z",
   "inputs": [
     "data/cards.json",
     "data/ability-semantic-contracts.json",
@@ -181653,7 +181653,7 @@
     "js/simulator.js"
   ],
   "input_sha256": {
-    "data/cards.json": "fb992e5c101d64811bbcfb66fa6777f21b526dfa941e46aa7df2f3f152b0b82e",
+    "data/cards.json": "b69b8ca3bf5662382a26dcffd7ce5c81da11e6057522638217cb095a50436da5",
     "data/ability-semantic-contracts.json": "e2ef6d56dad7a5e08693ef40aee3bf739bc0d9c5e0572cbd857cbc4889e46907",
     "js/abilityEffects.js": "792a68d43ed6f64db940f976f562b2657a23c14b1c4e3804c4f26432d229bb5f",
     "js/abilityCompletion.js": "f28799e4f8e36c4c815ed4ea1524c01be10851f7730ed6dae486f271240afcda",
