@@ -54,6 +54,7 @@ const SOURCE_MAX = 80;
 const AUTHOR_MAX = 20;
 const OWNER_NAME_MAX = 40;
 const DRAFT_KEY = "loveca_buzzword_draft_v1";
+const ENTRY_RETURN_KEY = "loveca_buzzword_open_entry_after_login";
 
 const CATEGORIES = [
   { id: "card", label: "カード・デッキ" },
@@ -167,6 +168,32 @@ function setFormStatus(text, kind) {
   el.textContent = text || "";
   el.dataset.kind = kind || "";
   el.hidden = !text;
+}
+
+function showAuthError(text) {
+  if ($("entry-dialog").open) setFormStatus(text, "warn");
+  else toast(text);
+}
+
+function rememberEntryAfterLogin(open) {
+  try {
+    if (open) sessionStorage.setItem(ENTRY_RETURN_KEY, "1");
+    else sessionStorage.removeItem(ENTRY_RETURN_KEY);
+  } catch (_) {
+    // The local draft still works when storage is available.
+  }
+}
+
+function openEntry() {
+  const dialog = $("entry-dialog");
+  if (phase === "collect" && !dialog.open) dialog.showModal();
+}
+
+function closeEntry() {
+  const dialog = $("entry-dialog");
+  if (!dialog.open) return;
+  saveDraft();
+  dialog.close();
 }
 
 function setListStatus(text) {
@@ -419,6 +446,10 @@ function renderList() {
   const uid = currentUser ? currentUser.uid : "";
   const which = scorePhase();
   const pool = rankedPool();
+  const status = $("buzz-list-status");
+  const statusText = status && !status.hidden ? status.textContent || "" : "";
+  const pending = statusText.includes("読み込んで");
+  const failed = !!statusText && !entries.length && !pending;
   const shown = pool.filter(function (entry) {
     if (listFilter !== "all" && entry.category !== listFilter) return false;
     return matchesQuery(entry, q);
@@ -426,17 +457,25 @@ function renderList() {
   host.replaceChildren();
   if (summary) {
     const noun = phase === "collect" ? "投稿" : "ノミネート";
-    summary.textContent =
+    summary.textContent = pending || failed ? "" :
       pool.length + " 件の" + noun + (shown.length !== pool.length ? "（表示 " + shown.length + " 件）" : "");
   }
   shown.forEach(function (entry) {
     const card = document.createElement("article");
     card.className = "card" + (entry.nominated ? " card--nominated" : "");
+    const main = document.createElement("div");
+    main.className = "card-main";
     const head = document.createElement("div");
     head.className = "card-head";
     const rank = document.createElement("span");
     rank.className = "rank" + (entry.rank <= 3 ? " rank--" + entry.rank : "");
-    rank.textContent = String(entry.rank);
+    const rankNumber = document.createElement("span");
+    rankNumber.setAttribute("aria-hidden", "true");
+    rankNumber.textContent = String(entry.rank).padStart(2, "0");
+    const rankText = document.createElement("span");
+    rankText.className = "sr-only";
+    rankText.textContent = entry.rank + "位";
+    rank.append(rankNumber, rankText);
     const pill = document.createElement("span");
     pill.className = "pill";
     pill.textContent = categoryLabel(entry.category);
@@ -444,7 +483,7 @@ function renderList() {
     time.className = "when";
     time.dateTime = entry.createdAt || "";
     time.textContent = formatWhen(entry.createdAt);
-    head.append(rank, pill, time);
+    head.append(pill);
     if (entry.nominated) {
       const mark = document.createElement("span");
       mark.className = "nominated";
@@ -454,41 +493,48 @@ function renderList() {
     const phrase = document.createElement("h3");
     phrase.className = "phrase";
     phrase.textContent = entry.phrase;
-    card.append(head, phrase);
+    main.append(head, phrase);
     if (entry.reading) {
       const reading = document.createElement("p");
       reading.className = "reading";
       reading.textContent = entry.reading;
-      card.append(reading);
+      main.append(reading);
     }
     const meaning = document.createElement("p");
     meaning.className = "meaning";
     meaning.textContent = entry.meaning;
-    card.append(meaning);
+    main.append(meaning);
     if (entry.source) {
       const source = document.createElement("p");
       source.className = "source";
       source.textContent = "きっかけ: " + entry.source;
-      card.append(source);
+      main.append(source);
     }
     const count = voteCount(entry.id, which);
     const mine = votes.some(function (vote) {
       return vote.phase === which && vote.entryId === entry.id && vote.voterUid === uid;
     });
-    const voteBtn = document.createElement("button");
-    voteBtn.type = "button";
-    voteBtn.className = "btn vote" + (mine ? " voted" : "");
-    voteBtn.dataset.buzzVote = entry.id;
-    voteBtn.disabled = phase === "result";
-    if (phase !== "result") voteBtn.setAttribute("aria-pressed", String(mine));
-    if (phase === "collect") voteBtn.textContent = (mine ? "推した" : "推す") + " · " + count + "票";
-    else if (phase === "final") voteBtn.textContent = (mine ? "この語に投票中" : "この語に投票") + " · " + count + "票";
-    else voteBtn.textContent = count + "票";
+    const tally = document.createElement("span");
+    tally.className = "vote-count";
+    tally.textContent = count + "票";
+    let vote = tally;
+    if (phase === "result") {
+      tally.classList.add("result-count");
+    } else {
+      vote = document.createElement("button");
+      vote.type = "button";
+      vote.className = "btn vote" + (mine ? " voted" : "");
+      vote.dataset.buzzVote = entry.id;
+      vote.setAttribute("aria-pressed", String(mine));
+      const label = phase === "collect" ? (mine ? "推した" : "推す") : (mine ? "投票済" : "投票");
+      vote.setAttribute("aria-label", entry.phrase + "：" + label + "、" + count + "票");
+      vote.append(label, tally);
+    }
     const foot = document.createElement("div");
     foot.className = "card-foot";
     const by = document.createElement("span");
     by.textContent = entry.authorName || "ななし";
-    foot.append(by, voteBtn);
+    foot.append(by, time);
     const actions = document.createElement("div");
     actions.className = "card-actions";
     if (isHost() && phase !== "result") {
@@ -507,16 +553,13 @@ function renderList() {
       del.textContent = "取り消す";
       actions.append(del);
     }
-    card.append(foot);
+    main.append(foot);
+    card.append(rank, main, vote);
     if (actions.childElementCount) card.append(actions);
     host.append(card);
   });
-  const status = $("buzz-list-status");
-  const statusText = status && !status.hidden ? status.textContent || "" : "";
-  const pending = statusText.indexOf("読み込んで") >= 0;
-  const failed = !!statusText && entries.length === 0 && !pending;
   if (empty) {
-    const poolSize = rankedPool().length;
+    const poolSize = pool.length;
     if (!poolSize && phase !== "collect") empty.textContent = "ノミネートはまだ発表されていません。";
     else if (!poolSize) empty.textContent = "まだ投稿はありません。流行語を投稿して、推したい語に票を入れてください。";
     else empty.textContent = "条件に合う作品はありません。";
@@ -530,10 +573,8 @@ function syncPhaseUi() {
     if (step.dataset.round === phase) step.setAttribute("aria-current", "step");
     else step.removeAttribute("aria-current");
   });
-  const jump = $("buzz-jump");
-  if (jump) jump.hidden = phase !== "collect";
-  const form = $("buzz-form");
-  if (form) form.hidden = phase !== "collect";
+  $("btn-open-entry").hidden = phase !== "collect";
+  if (phase !== "collect") closeEntry();
   const heading = $("buzz-list-heading");
   if (heading) {
     heading.textContent = phase === "collect" ? "一次投票" : phase === "final" ? "ノミネート本投票" : "ランキング";
@@ -541,11 +582,11 @@ function syncPhaseUi() {
   const banner = $("phase-banner");
   if (banner) {
     if (phase === "final") {
-      banner.textContent = "ノミネートされた言葉から、あなたの一票を。締め切りまでは投票先を変更できます。";
+      banner.textContent = "ノミネート語に1人1票。締め切りまで変更できます。";
     } else if (phase === "result") {
-      banner.textContent = "本投票は終了しました。集まった票から、今年の流行語ランキングを発表します。";
+      banner.textContent = "本投票は終了しました。得票順に発表します。";
     } else {
-      banner.textContent = "今年のラブカを象徴する言葉を投稿。ノミネートしてほしい言葉に一票を。";
+      banner.textContent = "今年のラブカを象徴する言葉に一票を。";
     }
   }
   const hostStatus = $("host-status");
@@ -758,7 +799,7 @@ async function ensureGoogleUser() {
 
 async function signIn() {
   if (location.protocol === "file:") {
-    setFormStatus("このページはファイルを直接開くと投稿できません。http で開いてください。", "warn");
+    showAuthError("このページはファイルを直接開くと投稿できません。http で開いてください。");
     return;
   }
   try {
@@ -770,13 +811,15 @@ async function signIn() {
     const code = err && err.code ? String(err.code) : "";
     if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
     if (code === "auth/unauthorized-domain" || code === "auth/operation-not-supported-in-this-environment") {
-      setFormStatus(formatError(err), "warn");
+      showAuthError(formatError(err));
       return;
     }
     try {
+      rememberEntryAfterLogin($("entry-dialog").open);
       await signInWithRedirect(auth, provider);
     } catch (redirectErr) {
-      setFormStatus(formatError(redirectErr), "warn");
+      rememberEntryAfterLogin(false);
+      showAuthError(formatError(redirectErr));
     }
   }
 }
@@ -835,12 +878,14 @@ async function onSubmit(ev) {
     const saved = await publishNomination(form);
     if (saved) entries.unshift(saved);
     clearPostedFields();
-    setFormStatus("投稿しました。一覧に出ています。", "ok");
-    toast("流行語を投稿しました");
-    renderList();
-    if (window.matchMedia("(max-width: 959px)").matches) {
-      $("buzz-list-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if ($("entry-dialog").open) {
+      listQuery = "";
+      $("buzz-search").value = "";
+      selectFilter("all");
+      closeEntry();
     }
+    renderList();
+    toast("流行語を投稿しました");
   } catch (err) {
     console.warn("[buzzword] publish failed:", err);
     setFormStatus(formatError(err) || "投稿できませんでした。", "warn");
@@ -850,11 +895,22 @@ async function onSubmit(ev) {
   }
 }
 
+function selectFilter(filter) {
+  listFilter = filter;
+  document.querySelectorAll("[data-buzz-filter]").forEach(function (btn) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.buzzFilter === filter));
+  });
+}
+
 function wire() {
   const form = $("buzz-form");
+  const dialog = $("entry-dialog");
   restoreDraft();
   updateCounts();
   syncSubmitLabel();
+  $("btn-open-entry").addEventListener("click", openEntry);
+  $("btn-close-entry").addEventListener("click", closeEntry);
+  dialog.addEventListener("cancel", saveDraft);
   form.addEventListener("submit", onSubmit);
   form.addEventListener("input", function (ev) {
     const target = ev.target;
@@ -896,13 +952,7 @@ function wire() {
     }
     const filterBtn = t.closest("[data-buzz-filter]");
     if (filterBtn) {
-      listFilter = String(filterBtn.getAttribute("data-buzz-filter") || "all");
-      document.querySelectorAll("[data-buzz-filter]").forEach(function (btn) {
-        const on = btn.getAttribute("data-buzz-filter") === listFilter;
-        btn.classList.toggle("primary", on);
-        btn.classList.toggle("secondary", !on);
-        btn.setAttribute("aria-pressed", on ? "true" : "false");
-      });
+      selectFilter(filterBtn.dataset.buzzFilter);
       renderList();
       return;
     }
@@ -951,7 +1001,7 @@ function wire() {
   });
   $("btn-signout")?.addEventListener("click", function () {
     signOut(auth).catch(function (err) {
-      setFormStatus(formatError(err), "warn");
+      showAuthError(formatError(err));
     });
   });
   $("buzz-search")?.addEventListener("input", function (ev) {
@@ -962,11 +1012,19 @@ function wire() {
     currentUser = summarizeUser(user);
     syncAuthUi();
   });
+  const listing = refreshList();
+  try {
+    if (sessionStorage.getItem(ENTRY_RETURN_KEY)) {
+      rememberEntryAfterLogin(false);
+      listing.then(openEntry);
+    }
+  } catch (_) {
+    // Storage can be disabled; the posting button remains available.
+  }
   getRedirectResult(auth).catch(function (err) {
     const text = formatError(err);
-    if (text) setFormStatus(text, "warn");
+    if (text) showAuthError(text);
   });
-  refreshList();
 }
 
 wire();

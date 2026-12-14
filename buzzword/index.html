@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#131116" />
+    <meta name="theme-color" content="#f6f7fb" />
     <meta name="description" content="ラブカ流行語大賞2026。言い回しを投稿して投票し、ノミネートからランキングを決めます。" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="流行語大賞" />
     <title>ラブカ流行語大賞</title>
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
@@ -23,35 +23,65 @@
     <header class="site-header">
       <div class="header-inner">
         <div class="brand">
-          <span class="brand-mark" aria-hidden="true">✦</span>
-          <span class="brand-kicker">LOVECA <span>/</span> BUZZWORD AWARD</span>
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span class="brand-kicker">LOVECA <span>AWARDS</span></span>
         </div>
         <div class="account">
           <span class="account-name" id="account-name" hidden></span>
-          <button type="button" class="btn secondary sm" id="btn-signin">Google でログイン</button>
-          <button type="button" class="btn secondary sm" id="btn-signout" hidden>ログアウト</button>
+          <button type="button" class="btn secondary" id="btn-signin">Google でログイン</button>
+          <button type="button" class="btn secondary" id="btn-signout" hidden>ログアウト</button>
         </div>
       </div>
     </header>
 
     <main class="site-main">
-      <section class="hero" aria-labelledby="award-title">
-        <p class="edition"><span>2026</span> 年間アワード</p>
-        <h1 id="award-title">ラブカ<span>流行語大賞</span></h1>
+      <section class="masthead" aria-labelledby="award-title">
+        <p class="edition">WORD OF THE YEAR <span>2026</span></p>
+        <h1 id="award-title">ラブカ流行語大賞</h1>
         <ol class="rounds" aria-label="投票の進行状況">
           <li data-round="collect" aria-current="step"><span>01</span> 一次投票</li>
           <li data-round="final"><span>02</span> 本投票</li>
           <li data-round="result"><span>03</span> 結果発表</li>
         </ol>
-        <p class="phase-banner" id="phase-banner">今年のラブカを象徴する言葉を投稿。ノミネートしてほしい言葉に一票を。</p>
-        <a class="jump-link" id="buzz-jump" href="#buzz-list-panel">投票一覧へ <span aria-hidden="true">↓</span></a>
+        <p class="phase-banner" id="phase-banner">今年のラブカを象徴する言葉に一票を。</p>
       </section>
-      <div class="layout">
-        <form class="panel form" id="buzz-form" novalidate>
-          <div class="panel-heading">
-            <p class="eyebrow">ENTRY</p>
-            <h2>流行語を投稿</h2>
+      <section class="list-panel" id="buzz-list-panel" aria-labelledby="buzz-list-heading" tabindex="-1">
+        <div class="list-head">
+          <h2 id="buzz-list-heading">一次投票</h2>
+          <div class="list-actions">
+            <button type="button" class="btn secondary icon-button" id="btn-buzz-refresh" aria-label="一覧を更新">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M20 10a8 8 0 1 0-.8 7"/></svg>
+            </button>
+            <button type="button" class="btn primary" id="btn-open-entry" aria-haspopup="dialog"><span aria-hidden="true">＋</span> 投稿</button>
           </div>
+        </div>
+        <label class="search-field">
+          <span class="sr-only">投稿を検索</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+          <input type="search" id="buzz-search" placeholder="流行語・解説で検索" autocomplete="off" enterkeyhint="search" />
+        </label>
+        <div class="filters" role="group" aria-label="部門で絞り込み">
+          <button type="button" class="filter" data-buzz-filter="all" aria-pressed="true">すべて</button>
+          <button type="button" class="filter" data-buzz-filter="card" aria-pressed="false">カード</button>
+          <button type="button" class="filter" data-buzz-filter="play" aria-pressed="false">プレイ</button>
+          <button type="button" class="filter" data-buzz-filter="event" aria-pressed="false">大会</button>
+          <button type="button" class="filter" data-buzz-filter="cast" aria-pressed="false">実況</button>
+          <button type="button" class="filter" data-buzz-filter="community" aria-pressed="false">コミュニティ</button>
+        </div>
+        <p class="summary" id="buzz-summary" aria-live="polite"></p>
+        <p class="status" id="buzz-list-status" role="status" hidden></p>
+        <div class="list" id="buzz-list"></div>
+        <p class="empty" id="buzz-empty" hidden></p>
+      </section>
+
+      <dialog class="entry-dialog" id="entry-dialog" aria-labelledby="entry-heading">
+        <div class="dialog-head">
+          <h2 id="entry-heading">流行語を投稿</h2>
+          <button type="button" class="btn secondary icon-button" id="btn-close-entry" aria-label="投稿フォームを閉じる">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <form class="form" id="buzz-form" novalidate>
           <label class="field">
             <span class="label-row">
               <span>流行語</span>
@@ -123,36 +153,12 @@
             <span>公開されることに同意し、特定の人を傷つける内容ではありません。</span>
           </label>
           <p class="status" id="buzz-form-status" role="status" hidden></p>
-          <button type="submit" class="btn primary submit" id="btn-buzz-submit">投稿する</button>
-          <p class="note">1人 8 件まで。取り消せるのは自分の投稿だけです。</p>
+          <div class="form-actions">
+            <p class="note">1人8件まで。自分の投稿は取り消せます。</p>
+            <button type="submit" class="btn primary submit" id="btn-buzz-submit">投稿する</button>
+          </div>
         </form>
-
-        <section class="panel list-panel" id="buzz-list-panel" aria-labelledby="buzz-list-heading" tabindex="-1">
-          <div class="list-head">
-            <div class="panel-heading">
-              <p class="eyebrow">BALLOT</p>
-              <h2 id="buzz-list-heading">一次投票</h2>
-            </div>
-            <button type="button" class="btn secondary sm" id="btn-buzz-refresh">更新</button>
-          </div>
-          <p class="summary" id="buzz-summary" aria-live="polite"></p>
-          <label class="field search-field">
-            <span class="sr-only">投稿を検索</span>
-            <input type="search" id="buzz-search" placeholder="流行語・解説で検索" autocomplete="off" enterkeyhint="search" />
-          </label>
-          <div class="filters" role="group" aria-label="部門で絞り込み">
-            <button type="button" class="btn sm primary" data-buzz-filter="all" aria-pressed="true">すべて</button>
-            <button type="button" class="btn sm secondary" data-buzz-filter="card" aria-pressed="false">カード</button>
-            <button type="button" class="btn sm secondary" data-buzz-filter="play" aria-pressed="false">プレイ</button>
-            <button type="button" class="btn sm secondary" data-buzz-filter="event" aria-pressed="false">大会</button>
-            <button type="button" class="btn sm secondary" data-buzz-filter="cast" aria-pressed="false">実況</button>
-            <button type="button" class="btn sm secondary" data-buzz-filter="community" aria-pressed="false">コミュニティ</button>
-          </div>
-          <p class="status" id="buzz-list-status" role="status" hidden></p>
-          <div class="list" id="buzz-list"></div>
-          <p class="empty" id="buzz-empty" hidden>まだ投稿はありません。流行語を投稿して、推したい語に票を入れてください。</p>
-        </section>
-      </div>
+      </dialog>
       <details class="host" id="host-panel" hidden>
         <summary>主催者</summary>
         <p class="host-lead">SNSに出す前に、自分の Google アカウントで主催者にしてください。最初に押した人が主催者です。一次投票のあと、ノミネートする語を選んで本投票を始め、終わったらランキングを確定します。</p>
