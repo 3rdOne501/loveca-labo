@@ -1,6 +1,6 @@
 /**
  * ラブカ流行語大賞。ラブカラボとは別のページ。
- * 閲覧は誰でも可。投稿と取り消しは Google ログイン（Firestore buzzwordNominations）。
+ * 閲覧は誰でも可。公開投稿には票数のみ、所有情報と投票先は本人専用の文書に保存する。
  */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
 import {
@@ -16,15 +16,11 @@ import {
   getFirestore,
   collection,
   doc,
-  query,
-  where,
-  orderBy,
-  limit,
   getDocs,
   getDoc,
   setDoc,
   updateDoc,
-  deleteDoc,
+  runTransaction,
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 
 if (location.hostname === "127.0.0.1") {
@@ -40,12 +36,10 @@ const firebaseConfig = {
   appId: "1:298830141228:web:c4a342bec466f361017e89",
 };
 
-const COLLECTION = "buzzwordNominations";
+const COLLECTION = "buzzwordEntries";
 const AWARD_DOC = "buzzwordAward";
-const VOTES = "buzzwordVotes";
+const MEMBERS = "buzzwordMembers";
 const AWARD_YEAR = 2026;
-const LIST_LIMIT = 200;
-const VOTE_LIMIT = 2000;
 const PER_USER_MAX = 8;
 const PHRASE_MAX = 30;
 const READING_MAX = 40;
@@ -71,7 +65,9 @@ const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
 let entries = [];
-let votes = [];
+let myBallots = new Map();
+let ownedEntries = new Set();
+let memberLoad = 0;
 let phase = "collect";
 let hostUid = "";
 let listFilter = "all";
@@ -331,18 +327,15 @@ function normalizeDoc(raw, id) {
     meaning,
     source: clip(raw.source, SOURCE_MAX),
     authorName: clip(raw.authorName, AUTHOR_MAX) || "ななし",
-    ownerUid: String(raw.ownerUid || ""),
     createdAt: typeof raw.createdAt === "string" ? raw.createdAt : "",
     nominated: raw.nominated === true,
+    collectVotes: Number.isSafeInteger(raw.collectVotes) ? raw.collectVotes : 0,
+    finalVotes: Number.isSafeInteger(raw.finalVotes) ? raw.finalVotes : 0,
   };
 }
 
-function voteCount(entryId, which) {
-  let n = 0;
-  votes.forEach(function (vote) {
-    if (vote.entryId === entryId && vote.phase === which) n += 1;
-  });
-  return n;
+function voteField(which) {
+  return which === "collect" ? "collectVotes" : "finalVotes";
 }
 
 function scorePhase() {
@@ -354,39 +347,35 @@ function isHost() {
 }
 
 async function listNominations() {
-  const col = collection(db, COLLECTION);
-  let snap;
-  try {
-    snap = await getDocs(query(col, orderBy("createdAt", "desc"), limit(LIST_LIMIT)));
-  } catch (err) {
-    const msg = err && err.message ? String(err.message) : "";
-    if (/index|failed-precondition/i.test(msg)) snap = await getDocs(col);
-    else throw err;
-  }
+  const snap = await getDocs(collection(db, COLLECTION));
   const out = [];
   snap.forEach(function (docSnap) {
     const entry = normalizeDoc(docSnap.data(), docSnap.id);
     if (entry && entry.year === AWARD_YEAR) out.push(entry);
   });
-  out.sort(function (a, b) {
-    return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
-  });
-  return out.slice(0, LIST_LIMIT);
+  return out;
 }
 
-async function countMine(uid) {
-  let snap;
-  try {
-    snap = await getDocs(query(collection(db, COLLECTION), where("ownerUid", "==", uid)));
-  } catch (_) {
-    snap = await getDocs(collection(db, COLLECTION));
+async function loadMember(uid) {
+  const version = ++memberLoad;
+  if (!uid) {
+    ownedEntries = new Set();
+    myBallots = new Map();
+    return;
   }
-  let n = 0;
-  snap.forEach(function (docSnap) {
-    const data = docSnap.data() || {};
-    if (String(data.ownerUid || "") === uid && Number(data.year) === AWARD_YEAR) n += 1;
-  });
-  return n;
+  const [member, ballots] = await Promise.all([
+    getDoc(doc(db, MEMBERS, uid)),
+    getDocs(collection(db, MEMBERS, uid, "ballots")),
+  ]);
+  if (version !== memberLoad || currentUser?.uid !== uid) return;
+  ownedEntries = new Set(member.data()?.entries || []);
+  myBallots = new Map(ballots.docs.map(function (ballot) {
+    return [ballot.id, ballot.data().entryId];
+  }));
+}
+
+function ballotKey(which, entryId) {
+  return which === "collect" ? "c_" + entryId : "f";
 }
 
 function withTimeout(promise, ms) {
@@ -417,19 +406,19 @@ function matchesQuery(entry, q) {
 }
 
 function rankedPool() {
-  const which = scorePhase();
+  const field = voteField(scorePhase());
   const pool = entries.filter(function (entry) {
     return phase === "collect" || entry.nominated;
   });
   pool.sort(function (a, b) {
-    const diff = voteCount(b.id, which) - voteCount(a.id, which);
+    const diff = b[field] - a[field];
     if (diff) return diff;
     return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
   });
   let lastScore = null;
   let lastRank = 0;
   pool.forEach(function (entry, index) {
-    const score = voteCount(entry.id, which);
+    const score = entry[field];
     entry.rank = score === lastScore ? lastRank : index + 1;
     lastScore = score;
     lastRank = entry.rank;
@@ -510,10 +499,8 @@ function renderList() {
       source.textContent = "きっかけ: " + entry.source;
       main.append(source);
     }
-    const count = voteCount(entry.id, which);
-    const mine = votes.some(function (vote) {
-      return vote.phase === which && vote.entryId === entry.id && vote.voterUid === uid;
-    });
+    const count = entry[voteField(which)];
+    const mine = uid && myBallots.get(ballotKey(which, entry.id)) === entry.id;
     const tally = document.createElement("span");
     tally.className = "vote-count";
     tally.textContent = count + "票";
@@ -525,7 +512,7 @@ function renderList() {
       vote.type = "button";
       vote.className = "btn vote" + (mine ? " voted" : "");
       vote.dataset.buzzVote = entry.id;
-      vote.setAttribute("aria-pressed", String(mine));
+      vote.setAttribute("aria-pressed", String(!!mine));
       const label = phase === "collect" ? (mine ? "推した" : "推す") : (mine ? "投票済" : "投票");
       vote.setAttribute("aria-label", entry.phrase + "：" + label + "、" + count + "票");
       vote.append(label, tally);
@@ -545,7 +532,7 @@ function renderList() {
       nom.textContent = entry.nominated ? "ノミネートを外す" : "ノミネートする";
       actions.append(nom);
     }
-    if (uid && entry.ownerUid === uid && phase === "collect") {
+    if (uid && ownedEntries.has(entry.id) && phase === "collect") {
       const del = document.createElement("button");
       del.type = "button";
       del.className = "btn sm secondary";
@@ -619,97 +606,69 @@ async function loadAward() {
   phase = data.phase === "final" || data.phase === "result" ? data.phase : "collect";
 }
 
-async function loadVotes() {
-  const col = collection(db, VOTES);
-  let snap;
-  try {
-    snap = await getDocs(query(col, where("year", "==", AWARD_YEAR), limit(VOTE_LIMIT)));
-  } catch (_) {
-    snap = await getDocs(query(col, limit(VOTE_LIMIT)));
-  }
-  const out = [];
-  snap.forEach(function (docSnap) {
-    const data = docSnap.data() || {};
-    if (Number(data.year) !== AWARD_YEAR) return;
-    const votePhase = data.phase === "final" ? "final" : data.phase === "collect" ? "collect" : "";
-    const entryId = String(data.entryId || "");
-    if (!votePhase || !entryId) return;
-    out.push({
-      id: docSnap.id,
-      phase: votePhase,
-      entryId: entryId,
-      voterUid: String(data.voterUid || ""),
-    });
+function refreshMember() {
+  loadMember(currentUser?.uid).then(renderList).catch(function (err) {
+    console.warn("[buzzword] personal list failed:", err);
   });
-  votes = out;
 }
 
 async function refreshList() {
   setListStatus("投稿を読み込んでいます…");
   try {
     await withTimeout(
-      Promise.all([loadAward(), listNominations().then(function (list) { entries = list; }), loadVotes()]),
+      Promise.all([loadAward(), listNominations().then(function (list) { entries = list; })]),
       12000,
     );
     setListStatus("");
   } catch (err) {
     console.warn("[buzzword] list failed:", err);
     entries = [];
-    votes = [];
     setListStatus(formatError(err));
   }
   syncPhaseUi();
   renderList();
+  if (currentUser) refreshMember();
 }
 
 async function castVote(entryId) {
   if (phase === "result") return;
+  const which = scorePhase();
   const user = await ensureGoogleUser();
-  const uid = user.uid;
-  const now = new Date().toISOString();
-  if (phase === "collect") {
-    const id = "c2026_" + entryId + "_" + uid;
-    const mine = votes.some(function (vote) { return vote.id === id; });
-    if (mine) {
-      await deleteDoc(doc(db, VOTES, id));
-      votes = votes.filter(function (vote) { return vote.id !== id; });
-      toast("票を外しました");
+  if (phase !== which) throw new Error("投票段階が変わりました。一覧を更新してください。");
+  const field = voteField(which);
+  const key = ballotKey(which, entryId);
+  const ballot = doc(db, MEMBERS, user.uid, "ballots", key);
+  const target = doc(db, COLLECTION, entryId);
+  const { previous, counts } = await runTransaction(db, async function (tx) {
+    const [existing, entry] = await Promise.all([tx.get(ballot), tx.get(target)]);
+    if (!entry.exists()) throw new Error("投稿が見つかりません。");
+    const previous = existing.data()?.entryId;
+    const oldRef = previous && previous !== entryId ? doc(db, COLLECTION, previous) : null;
+    const oldEntry = oldRef ? await tx.get(oldRef) : null;
+    const counts = [[entryId, entry.data()[field] + (previous === entryId ? -1 : 1)]];
+    if (previous === entryId) {
+      tx.delete(ballot);
     } else {
-      await setDoc(doc(db, VOTES, id), {
-        v: 1,
-        year: AWARD_YEAR,
-        phase: "collect",
-        entryId: entryId,
-        voterUid: uid,
-        createdAt: now,
-      });
-      votes.push({ id: id, phase: "collect", entryId: entryId, voterUid: uid });
-      toast("推しました");
+      tx.set(ballot, { entryId });
+      if (oldEntry?.exists()) {
+        const oldCount = oldEntry.data()[field] - 1;
+        tx.update(oldRef, { [field]: oldCount });
+        counts.push([previous, oldCount]);
+      }
     }
-  } else {
-    const id = "f2026_" + uid;
-    const existing = votes.find(function (vote) { return vote.id === id; });
-    if (existing && existing.entryId === entryId) {
-      await deleteDoc(doc(db, VOTES, id));
-      votes = votes.filter(function (vote) { return vote.id !== id; });
-      toast("票を外しました");
-    } else if (existing) {
-      await updateDoc(doc(db, VOTES, id), { entryId: entryId, createdAt: now });
-      existing.entryId = entryId;
-      toast("票を移しました");
-    } else {
-      await setDoc(doc(db, VOTES, id), {
-        v: 1,
-        year: AWARD_YEAR,
-        phase: "final",
-        entryId: entryId,
-        voterUid: uid,
-        createdAt: now,
-      });
-      votes.push({ id: id, phase: "final", entryId: entryId, voterUid: uid });
-      toast("投票しました");
-    }
+    tx.update(target, { [field]: counts[0][1] });
+    return { previous, counts };
+  });
+  counts.forEach(function ([id, count]) {
+    const entry = entries.find(function (item) { return item.id === id; });
+    if (entry) entry[field] = count;
+  });
+  if (currentUser?.uid === user.uid) {
+    if (previous === entryId) myBallots.delete(key);
+    else myBallots.set(key, entryId);
+    refreshMember();
   }
+  toast(previous === entryId ? "票を外しました" : previous ? "票を移しました" : which === "collect" ? "推しました" : "投票しました");
   renderList();
 }
 
@@ -826,15 +785,11 @@ async function signIn() {
 
 async function publishNomination(form) {
   const user = await ensureGoogleUser();
-  const owned = await countMine(user.uid);
-  if (owned >= PER_USER_MAX) {
-    throw new Error("1人あたり " + PER_USER_MAX + " 件までです。いらない投稿を取り消してから、もう一度どうぞ。");
-  }
   const author = form.authorName || clip(displayName(), AUTHOR_MAX) || "ななし";
   const now = new Date().toISOString();
   const id = "bw-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
   const payload = {
-    v: 1,
+    v: 2,
     year: AWARD_YEAR,
     phrase: form.phrase,
     reading: form.reading,
@@ -842,23 +797,48 @@ async function publishNomination(form) {
     meaning: form.meaning,
     source: form.source,
     authorName: clip(author, AUTHOR_MAX) || "ななし",
-    ownerUid: user.uid,
-    ownerName: clip(displayName(), OWNER_NAME_MAX),
     createdAt: now,
     nominated: false,
+    collectVotes: 0,
+    finalVotes: 0,
   };
-  await setDoc(doc(db, COLLECTION, id), payload);
+  const member = doc(db, MEMBERS, user.uid);
+  const next = await runTransaction(db, async function (tx) {
+    const snapshot = await tx.get(member);
+    const owned = snapshot.data()?.entries || [];
+    if (owned.length >= PER_USER_MAX) {
+      throw new Error("1人あたり " + PER_USER_MAX + " 件までです。いらない投稿を取り消してから、もう一度どうぞ。");
+    }
+    const updated = [...owned, id];
+    tx.set(member, { entries: updated, lastEntry: id });
+    tx.set(doc(db, COLLECTION, id), payload);
+    return updated;
+  });
+  if (currentUser?.uid === user.uid) {
+    ownedEntries = new Set(next);
+    refreshMember();
+  }
   return normalizeDoc(payload, id);
 }
 
 async function deleteNomination(id) {
   const user = await ensureGoogleUser();
   const ref = doc(db, COLLECTION, id);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) throw new Error("投稿が見つかりません。");
-  const data = snap.data() || {};
-  if (String(data.ownerUid || "") !== user.uid) throw new Error("取り消せるのは、自分の投稿だけです。");
-  await deleteDoc(ref);
+  const member = doc(db, MEMBERS, user.uid);
+  const next = await runTransaction(db, async function (tx) {
+    const [post, snapshot] = await Promise.all([tx.get(ref), tx.get(member)]);
+    if (!post.exists()) throw new Error("投稿が見つかりません。");
+    const owned = snapshot.data()?.entries || [];
+    if (!owned.includes(id)) throw new Error("取り消せるのは、自分の投稿だけです。");
+    const updated = owned.filter(function (entryId) { return entryId !== id; });
+    tx.set(member, { entries: updated, lastEntry: id });
+    tx.delete(ref);
+    return updated;
+  });
+  if (currentUser?.uid === user.uid) {
+    ownedEntries = new Set(next);
+    refreshMember();
+  }
 }
 
 async function onSubmit(ev) {
@@ -1009,8 +989,13 @@ function wire() {
     renderList();
   });
   onAuthStateChanged(auth, function (user) {
+    if (currentUser?.uid !== user?.uid) {
+      ownedEntries = new Set();
+      myBallots = new Map();
+    }
     currentUser = summarizeUser(user);
     syncAuthUi();
+    refreshMember();
   });
   const listing = refreshList();
   try {
