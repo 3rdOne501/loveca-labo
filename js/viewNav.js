@@ -1,8 +1,8 @@
 /**
- * 全画面ビュー切り替え（デッキ編集 / プレイ / デッキ一覧 / ビンゴ / 最弱カード会議 / ティアリスト / トーナメント / 流行語大賞）。
+ * 全画面ビュー切り替え（デッキ編集 / プレイ / デッキ一覧 / ビンゴ / 最弱カード会議 / トーナメント）。
  */
 
-/** @typedef {'deck'|'game'|'deck-browse'|'bingo'|'weakest'|'tierlist'|'tournament'|'buzzword'} AppViewId */
+/** @typedef {'deck'|'game'|'deck-browse'|'bingo'|'weakest'|'tierlist'|'tournament'} AppViewId */
 
 const VIEW_IDS = {
   deck: "view-deck",
@@ -12,7 +12,6 @@ const VIEW_IDS = {
   weakest: "view-weakest",
   tierlist: "view-tierlist",
   tournament: "view-tournament",
-  buzzword: "view-buzzword",
 };
 
 /** @type {AppViewId|null} */
@@ -51,7 +50,6 @@ export function showAppView(viewId, opts) {
   document.body.classList.toggle("weakest-mode", viewId === "weakest");
   document.body.classList.toggle("tierlist-mode", viewId === "tierlist");
   document.body.classList.toggle("tournament-mode", viewId === "tournament");
-  document.body.classList.toggle("buzzword-mode", viewId === "buzzword");
   if (viewId === "deck-browse" && opts.deckBrowseMode) {
     document.body.dataset.deckBrowseMode = String(opts.deckBrowseMode);
   } else {
@@ -91,8 +89,4 @@ export function showTierListView() {
 
 export function showTournamentView() {
   showAppView("tournament");
-}
-
-export function showBuzzwordView() {
-  showAppView("buzzword");
 }
