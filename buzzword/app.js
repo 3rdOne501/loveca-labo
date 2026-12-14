@@ -480,22 +480,24 @@ function renderList() {
     voteBtn.className = "btn vote" + (mine ? " voted" : "");
     voteBtn.dataset.buzzVote = entry.id;
     voteBtn.disabled = phase === "result";
+    if (phase !== "result") voteBtn.setAttribute("aria-pressed", String(mine));
     if (phase === "collect") voteBtn.textContent = (mine ? "推した" : "推す") + " · " + count + "票";
     else if (phase === "final") voteBtn.textContent = (mine ? "この語に投票中" : "この語に投票") + " · " + count + "票";
     else voteBtn.textContent = count + "票";
-    card.append(voteBtn);
     const foot = document.createElement("div");
     foot.className = "card-foot";
     const by = document.createElement("span");
     by.textContent = entry.authorName || "ななし";
-    foot.append(by);
+    foot.append(by, voteBtn);
+    const actions = document.createElement("div");
+    actions.className = "card-actions";
     if (isHost() && phase !== "result") {
       const nom = document.createElement("button");
       nom.type = "button";
       nom.className = "btn sm secondary";
       nom.dataset.buzzNominate = entry.id;
       nom.textContent = entry.nominated ? "ノミネートを外す" : "ノミネートする";
-      foot.append(nom);
+      actions.append(nom);
     }
     if (uid && entry.ownerUid === uid && phase === "collect") {
       const del = document.createElement("button");
@@ -503,9 +505,10 @@ function renderList() {
       del.className = "btn sm secondary";
       del.dataset.buzzDelete = entry.id;
       del.textContent = "取り消す";
-      foot.append(del);
+      actions.append(del);
     }
     card.append(foot);
+    if (actions.childElementCount) card.append(actions);
     host.append(card);
   });
   const status = $("buzz-list-status");
@@ -522,6 +525,13 @@ function renderList() {
 }
 
 function syncPhaseUi() {
+  document.body.dataset.phase = phase;
+  document.querySelectorAll("[data-round]").forEach(function (step) {
+    if (step.dataset.round === phase) step.setAttribute("aria-current", "step");
+    else step.removeAttribute("aria-current");
+  });
+  const jump = $("buzz-jump");
+  if (jump) jump.hidden = phase !== "collect";
   const form = $("buzz-form");
   if (form) form.hidden = phase !== "collect";
   const heading = $("buzz-list-heading");
@@ -531,11 +541,11 @@ function syncPhaseUi() {
   const banner = $("phase-banner");
   if (banner) {
     if (phase === "final") {
-      banner.textContent = "ノミネートされた語から、1人1票で順位を決めます。入れた票は、別の語を押すと移せます。";
+      banner.textContent = "ノミネートされた言葉から、あなたの一票を。締め切りまでは投票先を変更できます。";
     } else if (phase === "result") {
-      banner.textContent = "本投票は締め切りました。票の多い順のランキングです。";
+      banner.textContent = "本投票は終了しました。集まった票から、今年の流行語ランキングを発表します。";
     } else {
-      banner.textContent = "流行語を投稿して、ノミネートしてほしい語を推してください。票の多いものからノミネートし、そのあと本投票でランキングを決めます。";
+      banner.textContent = "今年のラブカを象徴する言葉を投稿。ノミネートしてほしい言葉に一票を。";
     }
   }
   const hostStatus = $("host-status");

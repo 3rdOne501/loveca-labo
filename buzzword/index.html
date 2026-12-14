@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0c0812" />
+    <meta name="theme-color" content="#131116" />
     <meta name="description" content="ラブカ流行語大賞2026。言い回しを投稿して投票し、ノミネートからランキングを決めます。" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -19,29 +19,39 @@
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
+  <body data-phase="collect">
     <header class="site-header">
-      <div class="brand">
-        <p class="brand-kicker">Loveca</p>
-        <div class="brand-title">
-          <h1>ラブカ流行語大賞</h1>
-          <span class="year">2026</span>
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span class="brand-kicker">LOVECA <span>/</span> BUZZWORD AWARD</span>
         </div>
-      </div>
-      <div class="account">
-        <span class="account-name" id="account-name" hidden></span>
-        <button type="button" class="btn secondary" id="btn-signin">Google でログイン</button>
-        <button type="button" class="btn secondary" id="btn-signout" hidden>ログアウト</button>
+        <div class="account">
+          <span class="account-name" id="account-name" hidden></span>
+          <button type="button" class="btn secondary sm" id="btn-signin">Google でログイン</button>
+          <button type="button" class="btn secondary sm" id="btn-signout" hidden>ログアウト</button>
+        </div>
       </div>
     </header>
 
     <main class="site-main">
-      <p class="phase-banner" id="phase-banner">
-        流行語を投稿して、ノミネートしてほしい語を推してください。票の多いものからノミネートし、そのあと本投票でランキングを決めます。
-      </p>
+      <section class="hero" aria-labelledby="award-title">
+        <p class="edition"><span>2026</span> 年間アワード</p>
+        <h1 id="award-title">ラブカ<span>流行語大賞</span></h1>
+        <ol class="rounds" aria-label="投票の進行状況">
+          <li data-round="collect" aria-current="step"><span>01</span> 一次投票</li>
+          <li data-round="final"><span>02</span> 本投票</li>
+          <li data-round="result"><span>03</span> 結果発表</li>
+        </ol>
+        <p class="phase-banner" id="phase-banner">今年のラブカを象徴する言葉を投稿。ノミネートしてほしい言葉に一票を。</p>
+        <a class="jump-link" id="buzz-jump" href="#buzz-list-panel">投票一覧へ <span aria-hidden="true">↓</span></a>
+      </section>
       <div class="layout">
         <form class="panel form" id="buzz-form" novalidate>
-          <h2>投稿する</h2>
+          <div class="panel-heading">
+            <p class="eyebrow">ENTRY</p>
+            <h2>流行語を投稿</h2>
+          </div>
           <label class="field">
             <span class="label-row">
               <span>流行語</span>
@@ -55,17 +65,6 @@
               autocomplete="off"
               enterkeyhint="next"
               placeholder="例: サニソン"
-            />
-          </label>
-          <label class="field">
-            <span>読み（任意）</span>
-            <input
-              type="text"
-              id="buzz-reading"
-              maxlength="40"
-              autocomplete="off"
-              enterkeyhint="next"
-              placeholder="例: さにそん"
             />
           </label>
           <fieldset class="cats">
@@ -98,33 +97,27 @@
             </span>
             <textarea
               id="buzz-meaning"
-              rows="4"
+              rows="3"
               maxlength="200"
               required
               placeholder="どんな意味で、どんな場面で使われているか"
             ></textarea>
           </label>
-          <label class="field">
-            <span>きっかけ（任意）</span>
-            <input
-              type="text"
-              id="buzz-source"
-              maxlength="80"
-              autocomplete="off"
-              placeholder="カード番号、大会名、配信など"
-            />
-          </label>
-          <label class="field">
-            <span>投稿者名（任意）</span>
-            <input
-              type="text"
-              id="buzz-author"
-              maxlength="20"
-              autocomplete="nickname"
-              enterkeyhint="done"
-              placeholder="空欄ならログイン名"
-            />
-          </label>
+          <details class="extras" id="buzz-extras">
+            <summary>読み・きっかけ・投稿者名 <span>任意</span></summary>
+            <label class="field">
+              <span>読み</span>
+              <input type="text" id="buzz-reading" maxlength="40" autocomplete="off" enterkeyhint="next" placeholder="例: さにそん" />
+            </label>
+            <label class="field">
+              <span>きっかけ</span>
+              <input type="text" id="buzz-source" maxlength="80" autocomplete="off" placeholder="カード番号、大会名、配信など" />
+            </label>
+            <label class="field">
+              <span>投稿者名</span>
+              <input type="text" id="buzz-author" maxlength="20" autocomplete="nickname" enterkeyhint="done" placeholder="空欄ならログイン名" />
+            </label>
+          </details>
           <label class="agree">
             <input type="checkbox" id="buzz-agree" />
             <span>公開されることに同意し、特定の人を傷つける内容ではありません。</span>
@@ -134,9 +127,12 @@
           <p class="note">1人 8 件まで。取り消せるのは自分の投稿だけです。</p>
         </form>
 
-        <section class="panel list-panel" id="buzz-list-panel" aria-labelledby="buzz-list-heading">
+        <section class="panel list-panel" id="buzz-list-panel" aria-labelledby="buzz-list-heading" tabindex="-1">
           <div class="list-head">
-            <h2 id="buzz-list-heading">一次投票</h2>
+            <div class="panel-heading">
+              <p class="eyebrow">BALLOT</p>
+              <h2 id="buzz-list-heading">一次投票</h2>
+            </div>
             <button type="button" class="btn secondary sm" id="btn-buzz-refresh">更新</button>
           </div>
           <p class="summary" id="buzz-summary" aria-live="polite"></p>
