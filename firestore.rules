@@ -209,5 +209,198 @@ service cloud.firestore {
       allow delete: if isGoogleSignedIn()
         && resource.data.ownerUid == request.auth.uid;
     }
+
+    /* ラブカ流行語大賞: 公開するのは投稿本文と集計値のみ。旧コレクションは非公開。 */
+    function isBuzzwordNominationValid() {
+      return request.resource.data.keys().hasOnly([
+          'v', 'year', 'phrase', 'reading', 'category', 'meaning', 'source',
+          'authorName', 'createdAt', 'nominated', 'collectVotes', 'finalVotes'
+        ])
+        && request.resource.data.nominated == false
+        && request.resource.data.v == 2
+        && request.resource.data.year == 2026
+        && request.resource.data.collectVotes == 0
+        && request.resource.data.finalVotes == 0
+        && request.resource.data.phrase is string
+        && request.resource.data.phrase.size() > 0
+        && request.resource.data.phrase.size() <= 30
+        && request.resource.data.reading is string
+        && request.resource.data.reading.size() <= 40
+        && request.resource.data.category in ['card', 'play', 'event', 'cast', 'community']
+        && request.resource.data.meaning is string
+        && request.resource.data.meaning.size() > 0
+        && request.resource.data.meaning.size() <= 200
+        && request.resource.data.source is string
+        && request.resource.data.source.size() <= 80
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 20
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdAt.size() > 0
+        && request.resource.data.createdAt.size() <= 40;
+    }
+
+    function buzzwordAwardPath() {
+      return /databases/$(database)/documents/buzzwordAward/2026;
+    }
+
+    function buzzwordCollectOpen() {
+      return !exists(buzzwordAwardPath())
+        || get(buzzwordAwardPath()).data.phase == 'collect';
+    }
+
+    function buzzwordFinalOpen() {
+      return exists(buzzwordAwardPath())
+        && get(buzzwordAwardPath()).data.phase == 'final';
+    }
+
+    function buzzwordHostPath() {
+      return /databases/$(database)/documents/buzzwordHosts/2026;
+    }
+
+    function isBuzzwordHost() {
+      return isGoogleSignedIn() && exists(buzzwordHostPath())
+        && get(buzzwordHostPath()).data.uid == request.auth.uid;
+    }
+
+    /* コンソールや Admin SDK で登録する。どのクライアントも権限を書き換えられない。 */
+    match /buzzwordHosts/{awardId} {
+      allow get: if awardId == '2026' && isGoogleSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    function buzzwordAwardIsPublic(award) {
+      return award.keys().hasOnly(['v', 'year', 'phase', 'updatedAt'])
+        && award.v == 1 && award.year == 2026
+        && award.phase in ['collect', 'final', 'result']
+        && award.updatedAt is string
+        && award.updatedAt.size() > 0 && award.updatedAt.size() <= 40;
+    }
+
+    match /buzzwordAward/{awardId} {
+      allow get: if awardId == '2026' && (!exists(buzzwordAwardPath()) || buzzwordAwardIsPublic(resource.data));
+      allow create, update: if awardId == '2026' && isBuzzwordHost()
+        && buzzwordAwardIsPublic(request.resource.data);
+    }
+
+    function buzzwordMemberPath(uid) {
+      return /databases/$(database)/documents/buzzwordMembers/$(uid);
+    }
+
+    function buzzwordEntryPath(entryId) {
+      return /databases/$(database)/documents/buzzwordEntries/$(entryId);
+    }
+
+    function buzzwordBallotPath(uid, ballotId) {
+      return /databases/$(database)/documents/buzzwordMembers/$(uid)/ballots/$(ballotId);
+    }
+
+    function buzzwordEntryIdValid(entryId) {
+      return entryId is string && entryId.matches('bw-[a-zA-Z0-9-]{1,72}');
+    }
+
+    function buzzwordMemberChangedEntry(entryId, adding) {
+      let member = buzzwordMemberPath(request.auth.uid);
+      let wasOwned = exists(member) && entryId in get(member).data.entries;
+      return getAfter(member).data.lastEntry == entryId
+        && wasOwned != adding
+        && (entryId in getAfter(member).data.entries) == adding;
+    }
+
+    function buzzwordCounterFollowsBallot(entryId, ballotId, countField) {
+      let ballot = buzzwordBallotPath(request.auth.uid, ballotId);
+      let containedBefore = exists(ballot) && get(ballot).data.entryId == entryId;
+      let containedAfter = existsAfter(ballot) && getAfter(ballot).data.entryId == entryId;
+      return containedBefore != containedAfter
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([countField])
+        && request.resource.data[countField] is int
+        && request.resource.data[countField] >= 0
+        && request.resource.data[countField] == resource.data[countField] + (containedAfter ? 1 : -1);
+    }
+
+    match /buzzwordEntries/{entryId} {
+      allow read: if true;
+
+      allow create: if isGoogleSignedIn()
+        && buzzwordCollectOpen()
+        && buzzwordEntryIdValid(entryId)
+        && isBuzzwordNominationValid()
+        && buzzwordMemberChangedEntry(entryId, true);
+
+      /* 主催者だけがノミネートのオンオフを変えられる */
+      allow update: if isBuzzwordHost()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nominated'])
+        && request.resource.data.nominated is bool;
+
+      allow update: if isGoogleSignedIn() && (
+        (buzzwordCollectOpen() && buzzwordCounterFollowsBallot(entryId, 'c_' + entryId, 'collectVotes'))
+        || (buzzwordFinalOpen() && buzzwordCounterFollowsBallot(entryId, 'f', 'finalVotes')));
+
+      allow delete: if isGoogleSignedIn()
+        && buzzwordCollectOpen()
+        && buzzwordMemberChangedEntry(entryId, false);
+    }
+
+    function buzzwordOwnedEntriesChange(previous) {
+      let next = request.resource.data.entries;
+      let id = request.resource.data.lastEntry;
+      let entry = buzzwordEntryPath(id);
+      return request.resource.data.keys().hasOnly(['entries', 'lastEntry'])
+        && buzzwordEntryIdValid(id)
+        && next is list
+        && next.size() <= 8
+        && (
+          (!(id in previous) && next == previous.concat([id]) && !exists(entry) && existsAfter(entry))
+          || (id in previous && next == previous.removeAll([id]) && exists(entry) && !existsAfter(entry))
+        );
+    }
+
+    function buzzwordBallotShape() {
+      return request.resource.data.keys().hasOnly(['entryId'])
+        && buzzwordEntryIdValid(request.resource.data.entryId);
+    }
+
+    function buzzwordEntryCountChange(entryId, field, delta) {
+      let entry = buzzwordEntryPath(entryId);
+      return getAfter(entry).data[field] == get(entry).data[field] + delta;
+    }
+
+    function buzzwordNewFinalBallot() {
+      let entryId = request.resource.data.entryId;
+      return buzzwordBallotShape()
+        && get(buzzwordEntryPath(entryId)).data.nominated == true
+        && buzzwordEntryCountChange(entryId, 'finalVotes', 1);
+    }
+
+    match /buzzwordMembers/{uid} {
+      allow get: if isGoogleSignedIn() && request.auth.uid == uid;
+      allow create: if isGoogleSignedIn() && request.auth.uid == uid
+        && buzzwordCollectOpen()
+        && buzzwordOwnedEntriesChange([]);
+      allow update: if isGoogleSignedIn() && request.auth.uid == uid
+        && buzzwordCollectOpen()
+        && buzzwordOwnedEntriesChange(resource.data.entries);
+
+      match /ballots/{ballotId} {
+        allow read: if isGoogleSignedIn() && request.auth.uid == uid;
+        allow create: if isGoogleSignedIn() && request.auth.uid == uid && (
+          (buzzwordCollectOpen() && buzzwordBallotShape()
+            && ballotId == 'c_' + request.resource.data.entryId
+            && buzzwordEntryCountChange(request.resource.data.entryId, 'collectVotes', 1))
+          || (buzzwordFinalOpen() && ballotId == 'f' && buzzwordNewFinalBallot()));
+        allow update: if isGoogleSignedIn() && request.auth.uid == uid
+          && buzzwordFinalOpen() && ballotId == 'f'
+          && resource.data.entryId != request.resource.data.entryId
+          && buzzwordNewFinalBallot()
+          && (!exists(buzzwordEntryPath(resource.data.entryId))
+            || buzzwordEntryCountChange(resource.data.entryId, 'finalVotes', -1));
+        allow delete: if isGoogleSignedIn() && request.auth.uid == uid && (
+          (buzzwordCollectOpen() && ballotId == 'c_' + resource.data.entryId
+            && (!exists(buzzwordEntryPath(resource.data.entryId))
+              || buzzwordEntryCountChange(resource.data.entryId, 'collectVotes', -1)))
+          || (buzzwordFinalOpen() && ballotId == 'f'
+            && (!exists(buzzwordEntryPath(resource.data.entryId))
+              || buzzwordEntryCountChange(resource.data.entryId, 'finalVotes', -1))));
+      }
+    }
   }
 }

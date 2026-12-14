@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <meta name="description" content="ラブカ流行語大賞2026。言い回しを投稿して投票し、ノミネートからランキングを決めます。" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="流行語大賞" />
+    <title>ラブカ流行語大賞</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-phase="collect">
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span class="brand-kicker">LOVECA <span>AWARDS</span></span>
+        </div>
+        <div class="account">
+          <span class="account-name" id="account-name" hidden></span>
+          <button type="button" class="btn secondary" id="btn-signin">Google でログイン</button>
+          <button type="button" class="btn secondary" id="btn-signout" hidden>ログアウト</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="site-main">
+      <section class="masthead" aria-labelledby="award-title">
+        <p class="edition">WORD OF THE YEAR <span>2026</span></p>
+        <h1 id="award-title">ラブカ流行語大賞</h1>
+        <ol class="rounds" aria-label="投票の進行状況">
+          <li data-round="collect" aria-current="step"><span>01</span> 一次投票</li>
+          <li data-round="final"><span>02</span> 本投票</li>
+          <li data-round="result"><span>03</span> 結果発表</li>
+        </ol>
+        <p class="phase-banner" id="phase-banner">今年のラブカを象徴する言葉に一票を。</p>
+      </section>
+      <section class="list-panel" id="buzz-list-panel" aria-labelledby="buzz-list-heading" tabindex="-1">
+        <div class="list-head">
+          <h2 id="buzz-list-heading">一次投票</h2>
+          <div class="list-actions">
+            <button type="button" class="btn secondary icon-button" id="btn-buzz-refresh" aria-label="一覧を更新">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M20 10a8 8 0 1 0-.8 7"/></svg>
+            </button>
+            <button type="button" class="btn primary" id="btn-open-entry" aria-haspopup="dialog"><span aria-hidden="true">＋</span> 投稿</button>
+          </div>
+        </div>
+        <label class="search-field">
+          <span class="sr-only">投稿を検索</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+          <input type="search" id="buzz-search" placeholder="流行語・解説で検索" autocomplete="off" enterkeyhint="search" />
+        </label>
+        <div class="filters" role="group" aria-label="部門で絞り込み">
+          <button type="button" class="filter" data-buzz-filter="all" aria-pressed="true">すべて</button>
+          <button type="button" class="filter" data-buzz-filter="card" aria-pressed="false">カード</button>
+          <button type="button" class="filter" data-buzz-filter="play" aria-pressed="false">プレイ</button>
+          <button type="button" class="filter" data-buzz-filter="event" aria-pressed="false">大会</button>
+          <button type="button" class="filter" data-buzz-filter="cast" aria-pressed="false">実況</button>
+          <button type="button" class="filter" data-buzz-filter="community" aria-pressed="false">コミュニティ</button>
+        </div>
+        <p class="summary" id="buzz-summary" aria-live="polite"></p>
+        <p class="status" id="buzz-list-status" role="status" hidden></p>
+        <div class="list" id="buzz-list"></div>
+        <p class="empty" id="buzz-empty" hidden></p>
+      </section>
+
+      <dialog class="entry-dialog" id="entry-dialog" aria-labelledby="entry-heading">
+        <div class="dialog-head">
+          <h2 id="entry-heading">流行語を投稿</h2>
+          <button type="button" class="btn secondary icon-button" id="btn-close-entry" aria-label="投稿フォームを閉じる">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <form class="form" id="buzz-form" novalidate>
+          <label class="field">
+            <span class="label-row">
+              <span>流行語</span>
+              <span class="count" id="buzz-phrase-count">0/30</span>
+            </span>
+            <input
+              type="text"
+              id="buzz-phrase"
+              maxlength="30"
+              required
+              autocomplete="off"
+              enterkeyhint="next"
+              placeholder="例: サニソン"
+            />
+          </label>
+          <fieldset class="cats">
+            <legend>部門</legend>
+            <label class="cat">
+              <input type="radio" name="buzz-category" value="card" />
+              <span>カード・デッキ</span>
+            </label>
+            <label class="cat">
+              <input type="radio" name="buzz-category" value="play" checked />
+              <span>プレイ用語</span>
+            </label>
+            <label class="cat">
+              <input type="radio" name="buzz-category" value="event" />
+              <span>大会・環境</span>
+            </label>
+            <label class="cat">
+              <input type="radio" name="buzz-category" value="cast" />
+              <span>実況・配信</span>
+            </label>
+            <label class="cat">
+              <input type="radio" name="buzz-category" value="community" />
+              <span>コミュニティ</span>
+            </label>
+          </fieldset>
+          <label class="field">
+            <span class="label-row">
+              <span>解説</span>
+              <span class="count" id="buzz-meaning-count">0/200</span>
+            </span>
+            <textarea
+              id="buzz-meaning"
+              rows="3"
+              maxlength="200"
+              required
+              placeholder="どんな意味で、どんな場面で使われているか"
+            ></textarea>
+          </label>
+          <details class="extras" id="buzz-extras">
+            <summary>読み・きっかけ・投稿者名 <span>任意</span></summary>
+            <label class="field">
+              <span>読み</span>
+              <input type="text" id="buzz-reading" maxlength="40" autocomplete="off" enterkeyhint="next" placeholder="例: さにそん" />
+            </label>
+            <label class="field">
+              <span>きっかけ</span>
+              <input type="text" id="buzz-source" maxlength="80" autocomplete="off" placeholder="カード番号、大会名、配信など" />
+            </label>
+            <label class="field">
+              <span>投稿者名</span>
+              <input type="text" id="buzz-author" maxlength="20" autocomplete="nickname" enterkeyhint="done" placeholder="空欄ならログイン名" />
+            </label>
+          </details>
+          <label class="agree">
+            <input type="checkbox" id="buzz-agree" />
+            <span>公開されることに同意し、特定の人を傷つける内容ではありません。</span>
+          </label>
+          <p class="status" id="buzz-form-status" role="status" hidden></p>
+          <div class="form-actions">
+            <p class="note">1人8件まで。自分の投稿は取り消せます。</p>
+            <button type="submit" class="btn primary submit" id="btn-buzz-submit">投稿する</button>
+          </div>
+        </form>
+      </dialog>
+      <details class="host" id="host-panel" hidden>
+        <summary>主催者</summary>
+        <p class="host-lead">事前に登録したアカウントで、ノミネートの選定・本投票の開始・ランキングの確定ができます。</p>
+        <p class="host-status" id="host-status" role="status">アカウントを確認しています。</p>
+        <div class="host-tools" id="host-tools" hidden>
+          <button type="button" class="btn primary" id="btn-phase-final">本投票を始める</button>
+          <button type="button" class="btn secondary" id="btn-phase-result">ランキングを確定</button>
+          <button type="button" class="btn secondary" id="btn-phase-collect">一次投票に戻す</button>
+        </div>
+      </details>
+    </main>
+    <p class="toast" id="toast" hidden role="status"></p>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
