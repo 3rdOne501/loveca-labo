@@ -214,8 +214,9 @@ service cloud.firestore {
     function isBuzzwordNominationValid() {
       return request.resource.data.keys().hasOnly([
           'v', 'year', 'phrase', 'reading', 'category', 'meaning', 'source',
-          'authorName', 'ownerUid', 'ownerName', 'createdAt'
+          'authorName', 'ownerUid', 'ownerName', 'createdAt', 'nominated'
         ])
+        && request.resource.data.nominated == false
         && request.resource.data.v == 1
         && request.resource.data.year == 2026
         && request.resource.data.phrase is string
@@ -240,16 +241,120 @@ service cloud.firestore {
         && request.resource.data.createdAt.size() <= 40;
     }
 
+    function buzzwordAwardPath() {
+      return /databases/$(database)/documents/buzzwordAward/2026;
+    }
+
+    function buzzwordCollectOpen() {
+      return !exists(buzzwordAwardPath())
+        || get(buzzwordAwardPath()).data.phase == 'collect';
+    }
+
+    function buzzwordFinalOpen() {
+      return exists(buzzwordAwardPath())
+        && get(buzzwordAwardPath()).data.phase == 'final';
+    }
+
+    function isBuzzwordHost() {
+      return isGoogleSignedIn()
+        && exists(buzzwordAwardPath())
+        && get(buzzwordAwardPath()).data.hostUid == request.auth.uid;
+    }
+
+    function buzzwordEntryIsNominated(entryId) {
+      return exists(/databases/$(database)/documents/buzzwordNominations/$(entryId))
+        && get(/databases/$(database)/documents/buzzwordNominations/$(entryId)).data.nominated == true;
+    }
+
+    match /buzzwordAward/{awardId} {
+      allow read: if true;
+
+      allow create: if isGoogleSignedIn()
+        && awardId == '2026'
+        && request.resource.data.keys().hasOnly(['v', 'year', 'phase', 'hostUid', 'updatedAt'])
+        && request.resource.data.v == 1
+        && request.resource.data.year == 2026
+        && request.resource.data.phase == 'collect'
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.updatedAt is string
+        && request.resource.data.updatedAt.size() > 0
+        && request.resource.data.updatedAt.size() <= 40;
+
+      allow update: if isGoogleSignedIn()
+        && resource.data.hostUid == request.auth.uid
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.v == resource.data.v
+        && request.resource.data.year == resource.data.year
+        && request.resource.data.phase in ['collect', 'final', 'result']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phase', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
     match /buzzwordNominations/{entryId} {
       allow read: if true;
 
       allow create: if isGoogleSignedIn()
+        && buzzwordCollectOpen()
         && isBuzzwordNominationValid();
 
-      allow update: if false;
+      /* 主催者だけがノミネートのオンオフを変えられる */
+      allow update: if isBuzzwordHost()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nominated'])
+        && request.resource.data.nominated is bool;
 
       allow delete: if isGoogleSignedIn()
+        && buzzwordCollectOpen()
         && resource.data.ownerUid == request.auth.uid;
+    }
+
+    function isBuzzwordVoteShape(phaseName) {
+      return request.resource.data.keys().hasOnly([
+          'v', 'year', 'phase', 'entryId', 'voterUid', 'createdAt'
+        ])
+        && request.resource.data.v == 1
+        && request.resource.data.year == 2026
+        && request.resource.data.phase == phaseName
+        && request.resource.data.entryId is string
+        && request.resource.data.entryId.size() > 0
+        && request.resource.data.entryId.size() <= 80
+        && request.resource.data.voterUid == request.auth.uid
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdAt.size() > 0
+        && request.resource.data.createdAt.size() <= 40;
+    }
+
+    match /buzzwordVotes/{voteId} {
+      allow read: if true;
+
+      /* 一次投票: 語ごとに1人1票。同じIDでは二重に作れない */
+      allow create: if isGoogleSignedIn()
+        && buzzwordCollectOpen()
+        && isBuzzwordVoteShape('collect')
+        && voteId == 'c2026_' + request.resource.data.entryId + '_' + request.auth.uid;
+
+      /* 本投票: 1人1票。別の語へ移すときは entryId だけ変える */
+      allow create: if isGoogleSignedIn()
+        && buzzwordFinalOpen()
+        && isBuzzwordVoteShape('final')
+        && voteId == 'f2026_' + request.auth.uid
+        && buzzwordEntryIsNominated(request.resource.data.entryId);
+
+      allow update: if isGoogleSignedIn()
+        && buzzwordFinalOpen()
+        && voteId == 'f2026_' + request.auth.uid
+        && resource.data.voterUid == request.auth.uid
+        && resource.data.phase == 'final'
+        && isBuzzwordVoteShape('final')
+        && buzzwordEntryIsNominated(request.resource.data.entryId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entryId', 'createdAt']);
+
+      allow delete: if isGoogleSignedIn()
+        && resource.data.voterUid == request.auth.uid
+        && (
+          (resource.data.phase == 'collect' && buzzwordCollectOpen())
+          || (resource.data.phase == 'final' && buzzwordFinalOpen())
+        );
     }
   }
 }

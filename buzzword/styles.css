@@ -162,9 +162,19 @@ button, input, textarea { font: inherit; }
   padding: 0.9rem 1rem calc(1.5rem + var(--safe-bottom));
 }
 
-.lead {
+.phase-banner {
   margin: 0 0 0.9rem;
-  color: rgba(253, 232, 242, 0.88);
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 90, 154, 0.1);
+  border: 1px solid rgba(255, 140, 190, 0.28);
+  color: rgba(253, 232, 242, 0.94);
+}
+
+.form[hidden],
+.host-tools[hidden],
+.host[hidden] {
+  display: none !important;
 }
 
 .layout {
@@ -351,8 +361,39 @@ button, input, textarea { font: inherit; }
 .card-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.5rem;
+}
+.card-foot { justify-content: space-between; }
+.card--nominated { border-color: rgba(255, 196, 120, 0.55); }
+.rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+.rank--1 { background: #ffd36a; color: #3a2508; }
+.rank--2 { background: #e7ebf2; color: #243044; }
+.rank--3 { background: #e0a070; color: #3a2414; }
+.nominated {
+  margin-left: auto;
+  color: #ffd7a1;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.vote {
+  width: 100%;
+  margin-top: 0.45rem;
+}
+.vote.voted {
+  background: linear-gradient(180deg, rgba(72, 48, 68, 0.95), rgba(28, 16, 32, 0.95));
+  box-shadow: inset 0 0 0 1px rgba(255, 160, 200, 0.55);
 }
 
 .pill {
@@ -386,6 +427,33 @@ button, input, textarea { font: inherit; }
 .meaning, .source { margin: 0.15rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .source { color: var(--muted); font-size: 0.88rem; }
 .card-foot { margin-top: 0.45rem; color: rgba(236, 220, 230, 0.78); font-size: 0.85rem; }
+
+.host {
+  margin-top: 1.1rem;
+  padding: 0.35rem 0.85rem 0.85rem;
+  border-radius: var(--radius);
+  background: rgba(8, 4, 14, 0.45);
+  border: 1px solid rgba(255, 140, 190, 0.16);
+}
+.host summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  color: rgba(255, 214, 232, 0.9);
+}
+.host-lead,
+.host-status {
+  margin: 0 0 0.7rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.host-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
 
 .toast {
   position: fixed;

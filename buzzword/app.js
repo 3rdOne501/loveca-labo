@@ -23,6 +23,7 @@ import {
   getDocs,
   getDoc,
   setDoc,
+  updateDoc,
   deleteDoc,
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 
@@ -40,8 +41,11 @@ const firebaseConfig = {
 };
 
 const COLLECTION = "buzzwordNominations";
+const AWARD_DOC = "buzzwordAward";
+const VOTES = "buzzwordVotes";
 const AWARD_YEAR = 2026;
-const LIST_LIMIT = 80;
+const LIST_LIMIT = 200;
+const VOTE_LIMIT = 2000;
 const PER_USER_MAX = 8;
 const PHRASE_MAX = 30;
 const READING_MAX = 40;
@@ -66,6 +70,9 @@ const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
 let entries = [];
+let votes = [];
+let phase = "collect";
+let hostUid = "";
 let listFilter = "all";
 let listQuery = "";
 let posting = false;
@@ -299,7 +306,24 @@ function normalizeDoc(raw, id) {
     authorName: clip(raw.authorName, AUTHOR_MAX) || "ななし",
     ownerUid: String(raw.ownerUid || ""),
     createdAt: typeof raw.createdAt === "string" ? raw.createdAt : "",
+    nominated: raw.nominated === true,
   };
+}
+
+function voteCount(entryId, which) {
+  let n = 0;
+  votes.forEach(function (vote) {
+    if (vote.entryId === entryId && vote.phase === which) n += 1;
+  });
+  return n;
+}
+
+function scorePhase() {
+  return phase === "collect" ? "collect" : "final";
+}
+
+function isHost() {
+  return !!(currentUser && hostUid && currentUser.uid === hostUid);
 }
 
 async function listNominations() {
@@ -365,6 +389,27 @@ function matchesQuery(entry, q) {
     .indexOf(q) >= 0;
 }
 
+function rankedPool() {
+  const which = scorePhase();
+  const pool = entries.filter(function (entry) {
+    return phase === "collect" || entry.nominated;
+  });
+  pool.sort(function (a, b) {
+    const diff = voteCount(b.id, which) - voteCount(a.id, which);
+    if (diff) return diff;
+    return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+  });
+  let lastScore = null;
+  let lastRank = 0;
+  pool.forEach(function (entry, index) {
+    const score = voteCount(entry.id, which);
+    entry.rank = score === lastScore ? lastRank : index + 1;
+    lastScore = score;
+    lastRank = entry.rank;
+  });
+  return pool;
+}
+
 function renderList() {
   const host = $("buzz-list");
   const empty = $("buzz-empty");
@@ -372,19 +417,26 @@ function renderList() {
   if (!host) return;
   const q = listQuery.normalize("NFKC").trim().toLowerCase();
   const uid = currentUser ? currentUser.uid : "";
-  const shown = entries.filter(function (entry) {
+  const which = scorePhase();
+  const pool = rankedPool();
+  const shown = pool.filter(function (entry) {
     if (listFilter !== "all" && entry.category !== listFilter) return false;
     return matchesQuery(entry, q);
   });
   host.replaceChildren();
   if (summary) {
-    summary.textContent = entries.length + " 件の投稿" + (shown.length !== entries.length ? "（表示 " + shown.length + " 件）" : "");
+    const noun = phase === "collect" ? "投稿" : "ノミネート";
+    summary.textContent =
+      pool.length + " 件の" + noun + (shown.length !== pool.length ? "（表示 " + shown.length + " 件）" : "");
   }
   shown.forEach(function (entry) {
     const card = document.createElement("article");
-    card.className = "card";
+    card.className = "card" + (entry.nominated ? " card--nominated" : "");
     const head = document.createElement("div");
     head.className = "card-head";
+    const rank = document.createElement("span");
+    rank.className = "rank" + (entry.rank <= 3 ? " rank--" + entry.rank : "");
+    rank.textContent = String(entry.rank);
     const pill = document.createElement("span");
     pill.className = "pill";
     pill.textContent = categoryLabel(entry.category);
@@ -392,7 +444,13 @@ function renderList() {
     time.className = "when";
     time.dateTime = entry.createdAt || "";
     time.textContent = formatWhen(entry.createdAt);
-    head.append(pill, time);
+    head.append(rank, pill, time);
+    if (entry.nominated) {
+      const mark = document.createElement("span");
+      mark.className = "nominated";
+      mark.textContent = "ノミネート";
+      head.append(mark);
+    }
     const phrase = document.createElement("h3");
     phrase.className = "phrase";
     phrase.textContent = entry.phrase;
@@ -413,12 +471,33 @@ function renderList() {
       source.textContent = "きっかけ: " + entry.source;
       card.append(source);
     }
+    const count = voteCount(entry.id, which);
+    const mine = votes.some(function (vote) {
+      return vote.phase === which && vote.entryId === entry.id && vote.voterUid === uid;
+    });
+    const voteBtn = document.createElement("button");
+    voteBtn.type = "button";
+    voteBtn.className = "btn vote" + (mine ? " voted" : "");
+    voteBtn.dataset.buzzVote = entry.id;
+    voteBtn.disabled = phase === "result";
+    if (phase === "collect") voteBtn.textContent = (mine ? "推した" : "推す") + " · " + count + "票";
+    else if (phase === "final") voteBtn.textContent = (mine ? "この語に投票中" : "この語に投票") + " · " + count + "票";
+    else voteBtn.textContent = count + "票";
+    card.append(voteBtn);
     const foot = document.createElement("div");
     foot.className = "card-foot";
     const by = document.createElement("span");
     by.textContent = entry.authorName || "ななし";
     foot.append(by);
-    if (uid && entry.ownerUid === uid) {
+    if (isHost() && phase !== "result") {
+      const nom = document.createElement("button");
+      nom.type = "button";
+      nom.className = "btn sm secondary";
+      nom.dataset.buzzNominate = entry.id;
+      nom.textContent = entry.nominated ? "ノミネートを外す" : "ノミネートする";
+      foot.append(nom);
+    }
+    if (uid && entry.ownerUid === uid && phase === "collect") {
       const del = document.createElement("button");
       del.type = "button";
       del.className = "btn sm secondary";
@@ -434,24 +513,210 @@ function renderList() {
   const pending = statusText.indexOf("読み込んで") >= 0;
   const failed = !!statusText && entries.length === 0 && !pending;
   if (empty) {
-    empty.textContent = entries.length
-      ? "条件に合う投稿はありません。"
-      : "まだ投稿はありません。フォームから最初の一言をどうぞ。";
+    const poolSize = rankedPool().length;
+    if (!poolSize && phase !== "collect") empty.textContent = "ノミネートはまだ発表されていません。";
+    else if (!poolSize) empty.textContent = "まだ投稿はありません。流行語を投稿して、推したい語に票を入れてください。";
+    else empty.textContent = "条件に合う作品はありません。";
     empty.hidden = shown.length > 0 || pending || failed;
   }
+}
+
+function syncPhaseUi() {
+  const form = $("buzz-form");
+  if (form) form.hidden = phase !== "collect";
+  const heading = $("buzz-list-heading");
+  if (heading) {
+    heading.textContent = phase === "collect" ? "一次投票" : phase === "final" ? "ノミネート本投票" : "ランキング";
+  }
+  const banner = $("phase-banner");
+  if (banner) {
+    if (phase === "final") {
+      banner.textContent = "ノミネートされた語から、1人1票で順位を決めます。入れた票は、別の語を押すと移せます。";
+    } else if (phase === "result") {
+      banner.textContent = "本投票は締め切りました。票の多い順のランキングです。";
+    } else {
+      banner.textContent = "流行語を投稿して、ノミネートしてほしい語を推してください。票の多いものからノミネートし、そのあと本投票でランキングを決めます。";
+    }
+  }
+  const hostStatus = $("host-status");
+  const claim = $("btn-claim-host");
+  const tools = $("host-tools");
+  const panel = $("host-panel");
+  const hostMode = new URLSearchParams(location.search).get("host") === "1";
+  if (panel) panel.hidden = !(hostMode || isHost());
+  if (claim) claim.hidden = !!hostUid;
+  if (tools) tools.hidden = !isHost();
+  if (hostStatus) {
+    const nominated = entries.filter(function (entry) {
+      return entry.nominated;
+    }).length;
+    if (!hostUid) hostStatus.textContent = "まだ主催者はいません。SNSに出す前に、自分のアカウントで主催者にしてください。";
+    else if (isHost()) hostStatus.textContent = "あなたが主催者です。ノミネート " + nominated + " 件。";
+    else hostStatus.textContent = "主催者は設定済みです。";
+  }
+}
+
+async function loadAward() {
+  const snap = await getDoc(doc(db, AWARD_DOC, String(AWARD_YEAR)));
+  if (!snap.exists()) {
+    phase = "collect";
+    hostUid = "";
+    return;
+  }
+  const data = snap.data() || {};
+  hostUid = String(data.hostUid || "");
+  phase = data.phase === "final" || data.phase === "result" ? data.phase : "collect";
+}
+
+async function loadVotes() {
+  const col = collection(db, VOTES);
+  let snap;
+  try {
+    snap = await getDocs(query(col, where("year", "==", AWARD_YEAR), limit(VOTE_LIMIT)));
+  } catch (_) {
+    snap = await getDocs(query(col, limit(VOTE_LIMIT)));
+  }
+  const out = [];
+  snap.forEach(function (docSnap) {
+    const data = docSnap.data() || {};
+    if (Number(data.year) !== AWARD_YEAR) return;
+    const votePhase = data.phase === "final" ? "final" : data.phase === "collect" ? "collect" : "";
+    const entryId = String(data.entryId || "");
+    if (!votePhase || !entryId) return;
+    out.push({
+      id: docSnap.id,
+      phase: votePhase,
+      entryId: entryId,
+      voterUid: String(data.voterUid || ""),
+    });
+  });
+  votes = out;
 }
 
 async function refreshList() {
   setListStatus("投稿を読み込んでいます…");
   try {
-    entries = await withTimeout(listNominations(), 12000);
+    await withTimeout(
+      Promise.all([loadAward(), listNominations().then(function (list) { entries = list; }), loadVotes()]),
+      12000,
+    );
     setListStatus("");
   } catch (err) {
     console.warn("[buzzword] list failed:", err);
     entries = [];
+    votes = [];
     setListStatus(formatError(err));
   }
+  syncPhaseUi();
   renderList();
+}
+
+async function castVote(entryId) {
+  if (phase === "result") return;
+  const user = await ensureGoogleUser();
+  const uid = user.uid;
+  const now = new Date().toISOString();
+  if (phase === "collect") {
+    const id = "c2026_" + entryId + "_" + uid;
+    const mine = votes.some(function (vote) { return vote.id === id; });
+    if (mine) {
+      await deleteDoc(doc(db, VOTES, id));
+      votes = votes.filter(function (vote) { return vote.id !== id; });
+      toast("票を外しました");
+    } else {
+      await setDoc(doc(db, VOTES, id), {
+        v: 1,
+        year: AWARD_YEAR,
+        phase: "collect",
+        entryId: entryId,
+        voterUid: uid,
+        createdAt: now,
+      });
+      votes.push({ id: id, phase: "collect", entryId: entryId, voterUid: uid });
+      toast("推しました");
+    }
+  } else {
+    const id = "f2026_" + uid;
+    const existing = votes.find(function (vote) { return vote.id === id; });
+    if (existing && existing.entryId === entryId) {
+      await deleteDoc(doc(db, VOTES, id));
+      votes = votes.filter(function (vote) { return vote.id !== id; });
+      toast("票を外しました");
+    } else if (existing) {
+      await updateDoc(doc(db, VOTES, id), { entryId: entryId, createdAt: now });
+      existing.entryId = entryId;
+      toast("票を移しました");
+    } else {
+      await setDoc(doc(db, VOTES, id), {
+        v: 1,
+        year: AWARD_YEAR,
+        phase: "final",
+        entryId: entryId,
+        voterUid: uid,
+        createdAt: now,
+      });
+      votes.push({ id: id, phase: "final", entryId: entryId, voterUid: uid });
+      toast("投票しました");
+    }
+  }
+  renderList();
+}
+
+async function toggleNominated(entryId) {
+  if (!isHost()) return;
+  const entry = entries.find(function (item) { return item.id === entryId; });
+  if (!entry) return;
+  const next = !entry.nominated;
+  await updateDoc(doc(db, COLLECTION, entryId), { nominated: next });
+  entry.nominated = next;
+  syncPhaseUi();
+  renderList();
+}
+
+async function setAwardPhase(next) {
+  const user = await ensureGoogleUser();
+  if (!hostUid || hostUid !== user.uid) throw new Error("主催者だけが進められます。");
+  if (next === "final" && !entries.some(function (entry) { return entry.nominated; })) {
+    throw new Error("ノミネートが1件もありません。先に語を選んでください。");
+  }
+  const asks = {
+    final: "選んだノミネートで本投票を始めます。一次投票は締め切ります。",
+    result: "本投票を締め切って、いまの票でランキングを確定します。",
+    collect: "一次投票に戻します。本投票の票は残ります。",
+  };
+  if (!window.confirm(asks[next] || "段階を変えます。")) return;
+  await updateDoc(doc(db, AWARD_DOC, String(AWARD_YEAR)), {
+    phase: next,
+    updatedAt: new Date().toISOString(),
+  });
+  phase = next;
+  syncPhaseUi();
+  renderList();
+  toast(next === "result" ? "ランキングを確定しました" : "段階を変えました");
+}
+
+async function claimHost() {
+  const user = await ensureGoogleUser();
+  const ref = doc(db, AWARD_DOC, String(AWARD_YEAR));
+  const snap = await getDoc(ref);
+  if (snap.exists()) {
+    hostUid = String((snap.data() || {}).hostUid || "");
+    syncPhaseUi();
+    if (hostUid === user.uid) toast("すでに主催者です");
+    else throw new Error("主催者は別のアカウントです。");
+    return;
+  }
+  await setDoc(ref, {
+    v: 1,
+    year: AWARD_YEAR,
+    phase: "collect",
+    hostUid: user.uid,
+    updatedAt: new Date().toISOString(),
+  });
+  hostUid = user.uid;
+  phase = "collect";
+  syncPhaseUi();
+  toast("主催者にしました");
 }
 
 function syncAuthUi() {
@@ -465,6 +730,7 @@ function syncAuthUi() {
   }
   if (signin) signin.hidden = signed;
   if (signout) signout.hidden = !signed;
+  syncPhaseUi();
   const author = $("buzz-author");
   if (signed && author && !author.value.trim() && author.dataset.touched !== "1") {
     const n = displayName();
@@ -526,6 +792,7 @@ async function publishNomination(form) {
     ownerUid: user.uid,
     ownerName: clip(displayName(), OWNER_NAME_MAX),
     createdAt: now,
+    nominated: false,
   };
   await setDoc(doc(db, COLLECTION, id), payload);
   return normalizeDoc(payload, id);
@@ -543,7 +810,7 @@ async function deleteNomination(id) {
 
 async function onSubmit(ev) {
   ev.preventDefault();
-  if (posting) return;
+  if (posting || phase !== "collect") return;
   saveDraft();
   const form = readForm();
   const message = validate(form);
@@ -597,6 +864,26 @@ function wire() {
   document.body.addEventListener("click", function (ev) {
     const t = ev.target;
     if (!t || !t.closest) return;
+    const voteBtn = t.closest("[data-buzz-vote]");
+    if (voteBtn && !voteBtn.disabled) {
+      voteBtn.disabled = true;
+      castVote(voteBtn.getAttribute("data-buzz-vote"))
+        .catch(function (err) {
+          setListStatus(formatError(err) || "投票できませんでした。");
+          renderList();
+        });
+      return;
+    }
+    const nomBtn = t.closest("[data-buzz-nominate]");
+    if (nomBtn) {
+      nomBtn.disabled = true;
+      toggleNominated(nomBtn.getAttribute("data-buzz-nominate")).catch(function (err) {
+        nomBtn.disabled = false;
+        const status = $("host-status");
+        if (status) status.textContent = formatError(err) || "ノミネートを変えられませんでした。";
+      });
+      return;
+    }
     const filterBtn = t.closest("[data-buzz-filter]");
     if (filterBtn) {
       listFilter = String(filterBtn.getAttribute("data-buzz-filter") || "all");
@@ -630,6 +917,24 @@ function wire() {
       });
   });
   $("btn-buzz-refresh")?.addEventListener("click", refreshList);
+  $("btn-claim-host")?.addEventListener("click", function () {
+    claimHost().catch(function (err) {
+      const status = $("host-status");
+      if (status) status.textContent = formatError(err) || "主催者にできませんでした。";
+    });
+  });
+  [
+    ["btn-phase-final", "final"],
+    ["btn-phase-result", "result"],
+    ["btn-phase-collect", "collect"],
+  ].forEach(function (pair) {
+    $(pair[0])?.addEventListener("click", function () {
+      setAwardPhase(pair[1]).catch(function (err) {
+        const status = $("host-status");
+        if (status) status.textContent = formatError(err) || "段階を変えられませんでした。";
+      });
+    });
+  });
   $("btn-signin")?.addEventListener("click", function () {
     saveDraft();
     signIn();
