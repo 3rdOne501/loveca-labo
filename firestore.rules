@@ -209,5 +209,47 @@ service cloud.firestore {
       allow delete: if isGoogleSignedIn()
         && resource.data.ownerUid == request.auth.uid;
     }
+
+    /* ラブカ流行語大賞: 閲覧は誰でも。投稿と取り消しは Google ログインの本人のみ */
+    function isBuzzwordNominationValid() {
+      return request.resource.data.keys().hasOnly([
+          'v', 'year', 'phrase', 'reading', 'category', 'meaning', 'source',
+          'authorName', 'ownerUid', 'ownerName', 'createdAt'
+        ])
+        && request.resource.data.v == 1
+        && request.resource.data.year == 2026
+        && request.resource.data.phrase is string
+        && request.resource.data.phrase.size() > 0
+        && request.resource.data.phrase.size() <= 30
+        && request.resource.data.reading is string
+        && request.resource.data.reading.size() <= 40
+        && request.resource.data.category in ['card', 'play', 'event', 'cast', 'community']
+        && request.resource.data.meaning is string
+        && request.resource.data.meaning.size() > 0
+        && request.resource.data.meaning.size() <= 200
+        && request.resource.data.source is string
+        && request.resource.data.source.size() <= 80
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 20
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerName is string
+        && request.resource.data.ownerName.size() <= 40
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdAt.size() > 0
+        && request.resource.data.createdAt.size() <= 40;
+    }
+
+    match /buzzwordNominations/{entryId} {
+      allow read: if true;
+
+      allow create: if isGoogleSignedIn()
+        && isBuzzwordNominationValid();
+
+      allow update: if false;
+
+      allow delete: if isGoogleSignedIn()
+        && resource.data.ownerUid == request.auth.uid;
+    }
   }
 }

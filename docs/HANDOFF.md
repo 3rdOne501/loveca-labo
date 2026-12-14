@@ -1,6 +1,13 @@
 # ll-ocg-tools — Cursor / GPT 共通引き継ぎ
 
-最終作業日: 2026-12-01（日本時間）。共通ルール: [AGENTS.md](../AGENTS.md)。作業履歴: [WORKLOG.md](./WORKLOG.md)。
+最終作業日: 2026-12-15（日本時間）。共通ルール: [AGENTS.md](../AGENTS.md)。作業履歴: [WORKLOG.md](./WORKLOG.md)。
+
+## ラブカ流行語大賞（2026-12-15）
+
+- デッキ編集の「流行語大賞」から投稿フォームを開く。スマホは1列、幅 960px 以上はフォームと投稿一覧を左右に分ける。`#buzzword` でも開ける。
+- 入力は流行語・読み・部門・解説・きっかけ・投稿者名。下書きはこの端末に残る。投稿と取り消しは Google ログイン。閲覧は未ログイン可。保存先は Firestore `buzzwordNominations`（2026年、1人8件）。
+- 公開環境で投稿できるようにするには `firestore.rules` のデプロイが必要。未反映のあいだ、投稿は権限エラーになる。
+- `loveca-build` は `2026121501`。`index.html` / `styles.css` / `js/main.js` / `js/viewNav.js` / `js/buzzwordAward.js` は Mac アプリの `www` へ同期済み。
 
 ## 総合ルール ver.1.09（2026-11-22）
 

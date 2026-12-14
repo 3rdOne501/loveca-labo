@@ -16,7 +16,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Loveca Labo" />
-    <meta name="loveca-build" content="2026120116" />
+    <meta name="loveca-build" content="2026121501" />
     <title>Loveca Labo</title>
     <!-- 万一以前のバージョンの Service Worker が登録された端末で取り残しが起きた場合に備え、
          先頭で SW 登録を一括解除する。SW 自体は本サイトでは使っていない。 -->
@@ -51,7 +51,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;1,9..40,500&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=2026120116" />
+    <link rel="stylesheet" href="styles.css?v=2026121501" />
     <link rel="stylesheet" href="styles-perf.css?v=2026051910" />
   </head>
   <body>
@@ -325,6 +325,14 @@ python3 -m http.server 8080</pre>
             title="大会の使用率選抜（主催者用）"
           >
             トーナメント
+          </button>
+          <button
+            type="button"
+            class="btn sm secondary cloud-auth-bingo-btn"
+            id="btn-buzzword-award"
+            title="ラブカで流行った言い回しを投稿する"
+          >
+            流行語大賞
           </button>
           <div class="search-panel-tools">
             <h2 class="panel-h2-plain">検索・絞り込み</h2>
@@ -751,6 +759,143 @@ python3 -m http.server 8080</pre>
         <p id="deck-browse-status" class="deck-browse-status muted" hidden></p>
         <div id="deck-browse-grid" class="deck-browse-grid sample-recipes-grid" role="list"></div>
         <p id="deck-browse-empty" class="deck-library-empty muted" hidden>一覧が空です。</p>
+      </div>
+    </div>
+
+    <div id="view-buzzword" class="view" hidden>
+      <header class="buzz-bar">
+        <div class="buzz-bar__row">
+          <button type="button" class="btn primary" id="btn-buzz-back">デッキ編集に戻る</button>
+          <h1 class="buzz-bar__title">ラブカ流行語大賞</h1>
+          <span class="buzz-year">2026</span>
+        </div>
+      </header>
+      <div class="buzz-body">
+        <p class="hint buzz-lead">
+          今年のラブカで広がった言い回しを投稿するフォームです。閲覧は誰でもできます。投稿と取り消しは Google ログインが必要で、サイト内に公開されます。
+        </p>
+        <div class="buzz-layout">
+          <form class="buzz-form" id="buzz-form" novalidate>
+            <h2 class="panel-h2-plain">投稿する</h2>
+            <div class="buzz-signin-notice" id="buzz-signin-notice">
+              <p class="muted">投稿するときに Google ログインを求めます。先に入っておくこともできます。</p>
+              <button type="button" class="btn sm secondary" id="btn-buzz-signin">Google でログイン</button>
+            </div>
+            <label class="field">
+              <span class="buzz-label-row">
+                <span>流行語</span>
+                <span class="buzz-count" id="buzz-phrase-count">0/30</span>
+              </span>
+              <input
+                type="text"
+                id="buzz-phrase"
+                maxlength="30"
+                required
+                autocomplete="off"
+                enterkeyhint="next"
+                placeholder="例: サニソン"
+              />
+            </label>
+            <label class="field">
+              <span>読み（任意）</span>
+              <input
+                type="text"
+                id="buzz-reading"
+                maxlength="40"
+                autocomplete="off"
+                enterkeyhint="next"
+                placeholder="例: さにそん"
+              />
+            </label>
+            <fieldset class="buzz-cats">
+              <legend>部門</legend>
+              <label class="buzz-cat">
+                <input type="radio" name="buzz-category" value="card" />
+                <span>カード・デッキ</span>
+              </label>
+              <label class="buzz-cat">
+                <input type="radio" name="buzz-category" value="play" checked />
+                <span>プレイ用語</span>
+              </label>
+              <label class="buzz-cat">
+                <input type="radio" name="buzz-category" value="event" />
+                <span>大会・環境</span>
+              </label>
+              <label class="buzz-cat">
+                <input type="radio" name="buzz-category" value="cast" />
+                <span>実況・配信</span>
+              </label>
+              <label class="buzz-cat">
+                <input type="radio" name="buzz-category" value="community" />
+                <span>コミュニティ</span>
+              </label>
+            </fieldset>
+            <label class="field">
+              <span class="buzz-label-row">
+                <span>解説</span>
+                <span class="buzz-count" id="buzz-meaning-count">0/200</span>
+              </span>
+              <textarea
+                id="buzz-meaning"
+                class="textarea-regulation"
+                rows="4"
+                maxlength="200"
+                required
+                placeholder="どんな意味で、どんな場面で使われているか"
+              ></textarea>
+            </label>
+            <label class="field">
+              <span>きっかけ（任意）</span>
+              <input
+                type="text"
+                id="buzz-source"
+                maxlength="80"
+                autocomplete="off"
+                placeholder="カード番号、大会名、配信など"
+              />
+            </label>
+            <label class="field">
+              <span>投稿者名（任意）</span>
+              <input
+                type="text"
+                id="buzz-author"
+                maxlength="20"
+                autocomplete="nickname"
+                enterkeyhint="done"
+                placeholder="空欄ならログイン名"
+              />
+            </label>
+            <label class="chk buzz-agree">
+              <input type="checkbox" id="buzz-agree" />
+              <span>公開されることに同意し、特定の人を傷つける内容ではありません。</span>
+            </label>
+            <p class="buzz-form-status" id="buzz-form-status" role="status" hidden></p>
+            <button type="submit" class="btn primary buzz-submit" id="btn-buzz-submit">投稿する</button>
+            <p class="hint muted buzz-form-note">1人 8 件まで。取り消せるのは自分の投稿だけです。</p>
+          </form>
+          <section class="buzz-list-panel" id="buzz-list-panel" aria-labelledby="buzz-list-heading">
+            <div class="buzz-list-head">
+              <h2 class="panel-h2-plain" id="buzz-list-heading">みんなの投稿</h2>
+              <button type="button" class="btn sm secondary" id="btn-buzz-refresh">更新</button>
+            </div>
+            <p class="buzz-summary" id="buzz-summary" aria-live="polite"></p>
+            <label class="field buzz-search-field">
+              <span class="sr-only">投稿を検索</span>
+              <input type="search" id="buzz-search" placeholder="流行語・解説で検索" autocomplete="off" enterkeyhint="search" />
+            </label>
+            <div class="buzz-filters" role="group" aria-label="部門で絞り込み">
+              <button type="button" class="btn sm primary" data-buzz-filter="all" aria-pressed="true">すべて</button>
+              <button type="button" class="btn sm secondary" data-buzz-filter="card" aria-pressed="false">カード</button>
+              <button type="button" class="btn sm secondary" data-buzz-filter="play" aria-pressed="false">プレイ</button>
+              <button type="button" class="btn sm secondary" data-buzz-filter="event" aria-pressed="false">大会</button>
+              <button type="button" class="btn sm secondary" data-buzz-filter="cast" aria-pressed="false">実況</button>
+              <button type="button" class="btn sm secondary" data-buzz-filter="community" aria-pressed="false">コミュニティ</button>
+            </div>
+            <p class="buzz-list-status" id="buzz-list-status" role="status" hidden></p>
+            <div class="buzz-list" id="buzz-list"></div>
+            <p class="muted buzz-empty" id="buzz-empty" hidden>まだ投稿はありません。フォームから最初の一言をどうぞ。</p>
+          </section>
+        </div>
       </div>
     </div>
 
@@ -2973,6 +3118,7 @@ python3 -m http.server 8080</pre>
           "main.js",
           "playBoardExport.js",
           "bingoDerby.js",
+          "buzzwordAward.js",
           "deckBrowsePage.js",
           "viewNav.js",
           "publicDecks.js",

@@ -32,6 +32,7 @@ import { initDeckBuilder, loadDeckBundleFromStorage } from "./deckbuilder.js";
 import { initPublishedSampleRecipes, isSampleDevMode } from "./sampleDeckRecipes.js";
 import { initDeckBrowsePage } from "./deckBrowsePage.js";
 import { initBingoDerby } from "./bingoDerby.js";
+import { initBuzzwordAward, openBuzzwordAward } from "./buzzwordAward.js";
 import { initWeakestConference, openWeakestConference } from "./weakestConference.js";
 import { initTierListMaker, openTierListMaker } from "./tierListMaker.js";
 import { initPageVisibilityPause } from "./pageVisibility.js";
@@ -870,6 +871,24 @@ function loadTournamentModule() {
   return import("./tournament.js?v=" + APP_MODULE_CACHE_BUST);
 }
 
+function wireBuzzwordAwardButton() {
+  var btn = document.getElementById("btn-buzzword-award");
+  if (!btn || btn.dataset.wired === "1") return;
+  btn.dataset.wired = "1";
+  btn.addEventListener("click", function () {
+    try {
+      if (!document.getElementById("view-buzzword")) {
+        showToast("流行語大賞を読み込めません。ページを再読込（Cmd+Shift+R）してください。");
+        return;
+      }
+      openBuzzwordAward();
+    } catch (err) {
+      console.warn("[buzzword] open failed:", err);
+      showToast("流行語大賞を開けませんでした");
+    }
+  });
+}
+
 function wireTournamentButton() {
   var btn = document.getElementById("btn-tournament");
   if (!btn || btn.dataset.wired === "1") return;
@@ -1016,16 +1035,27 @@ function startApp(viewDeck, viewGame, statusEl) {
       console.warn("[bingo] init failed:", err);
     }
     try {
+      initBuzzwordAward();
+    } catch (err) {
+      console.warn("[buzzword] init failed:", err);
+    }
+    try {
       showDeckBuilderView();
     } catch (err) {
       console.warn("[viewNav] init failed:", err);
       if (viewDeck) viewDeck.hidden = false;
       if (viewGame) viewGame.hidden = true;
     }
+    try {
+      if (location.hash === "#buzzword") openBuzzwordAward();
+    } catch (err) {
+      console.warn("[buzzword] hash open failed:", err);
+    }
     wireBingoDerbyButton();
     wireWeakestConferenceButton();
     wireTierListMakerButton();
     wireTournamentButton();
+    wireBuzzwordAwardButton();
     /* 招待リンク（#weakest=CODE / #tierlist=CODE）で来たときに画面を出せるよう、初期ビュー確定後に呼ぶ */
     try {
       initWeakestConference();

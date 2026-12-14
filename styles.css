@@ -164,7 +164,8 @@ body.play-mode .page-zoom-control:focus-within {
   #view-bingo.view:not([hidden]),
   #view-weakest.view:not([hidden]),
   #view-tierlist.view:not([hidden]),
-  #view-tournament.view:not([hidden]) {
+  #view-tournament.view:not([hidden]),
+  #view-buzzword.view:not([hidden]) {
     box-sizing: border-box;
     padding-bottom: max(var(--ll-safe-bottom-pad), var(--ll-safe-bottom-pad-min));
   }
@@ -206,7 +207,8 @@ html::before {
 #view-bingo.view,
 #view-weakest.view,
 #view-tierlist.view,
-#view-tournament.view {
+#view-tournament.view,
+#view-buzzword.view {
   position: relative;
   z-index: 1;
 }
@@ -217,7 +219,8 @@ html::before {
 #view-bingo.view[hidden],
 #view-weakest.view[hidden],
 #view-tierlist.view[hidden],
-#view-tournament.view[hidden] {
+#view-tournament.view[hidden],
+#view-buzzword.view[hidden] {
   display: none !important;
 }
 
@@ -225,7 +228,8 @@ html::before {
 #view-bingo.view:not([hidden]),
 #view-weakest.view:not([hidden]),
 #view-tierlist.view:not([hidden]),
-#view-tournament.view:not([hidden]) {
+#view-tournament.view:not([hidden]),
+#view-buzzword.view:not([hidden]) {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -17745,5 +17749,322 @@ body.tourney-deck-view-open {
   .versus-match-log-panel__summary,
   .versus-match-log-panel__list {
     padding-inline: 0.7rem;
+  }
+}
+
+/* --- ラブカ流行語大賞 --- */
+.buzz-bar {
+  flex-shrink: 0;
+  padding: 0.75rem 1rem 0.65rem;
+  border-bottom: 1px solid rgba(255, 140, 190, 0.18);
+  background: rgba(8, 4, 14, 0.55);
+}
+.buzz-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  width: min(1120px, 100%);
+  margin: 0 auto;
+}
+.buzz-bar__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3.4vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: linear-gradient(118deg, #ffffff 0%, #ffb8dc 42%, #ff6eb0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.buzz-year {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.7rem;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 140, 190, 0.45);
+  background: rgba(255, 90, 154, 0.16);
+  color: #ffe4f2;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-size: 0.85rem;
+}
+.buzz-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.85rem 1rem max(1.5rem, var(--ll-safe-bottom-pad, 0px));
+}
+.buzz-lead {
+  width: min(1120px, 100%);
+  margin: 0 auto 0.85rem;
+}
+.buzz-layout {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+.buzz-form,
+.buzz-list-panel {
+  background: var(--panel);
+  border: 1px solid rgba(255, 140, 190, 0.22);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-panel);
+  padding: 1rem 1rem 1.15rem;
+}
+.buzz-list-panel {
+  padding-bottom: 4.5rem;
+}
+@media (max-width: 959px) {
+  .buzz-body {
+    padding-bottom: calc(4.75rem + var(--ll-safe-bottom-pad, 0px));
+  }
+}
+.buzz-form .field input,
+.buzz-form .field textarea,
+.buzz-list-panel .field input {
+  font-size: 16px;
+  width: 100%;
+}
+.buzz-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.buzz-count {
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: rgba(236, 200, 220, 0.62);
+}
+.buzz-signin-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+  margin: 0 0 0.85rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 90, 154, 0.08);
+  border: 1px solid rgba(255, 140, 190, 0.2);
+}
+.buzz-signin-notice[hidden] {
+  display: none !important;
+}
+.buzz-signin-notice p {
+  margin: 0;
+  flex: 1 1 12rem;
+}
+.buzz-cats {
+  border: 0;
+  margin: 0 0 0.85rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.buzz-cats legend {
+  width: 100%;
+  padding: 0;
+  margin: 0 0 0.15rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: rgba(236, 200, 220, 0.75);
+}
+.buzz-cat {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 140, 190, 0.28);
+  background: rgba(10, 6, 16, 0.45);
+  color: rgba(253, 242, 247, 0.92);
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+.buzz-cat input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.buzz-cat:has(input:checked) {
+  background: rgba(255, 90, 154, 0.3);
+  border-color: rgba(255, 170, 210, 0.85);
+  color: #fff;
+}
+.buzz-cat:has(input:focus-visible) {
+  outline: 2px solid rgba(255, 160, 210, 0.9);
+  outline-offset: 2px;
+}
+.buzz-agree {
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 0.15rem 0 0.85rem;
+  line-height: 1.45;
+}
+.buzz-agree input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.15rem;
+  flex: 0 0 auto;
+}
+.buzz-submit {
+  width: 100%;
+  min-height: 48px;
+  font-size: 1rem;
+}
+.buzz-form-note {
+  margin: 0.65rem 0 0;
+}
+.buzz-form-status,
+.buzz-list-status {
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+.buzz-form-status[data-kind="ok"] {
+  color: #bff6d2;
+}
+.buzz-form-status[data-kind="warn"],
+.buzz-list-status {
+  color: #ffd2ae;
+}
+.buzz-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.buzz-list-head .panel-h2-plain {
+  margin: 0;
+}
+.buzz-summary {
+  margin: 0.35rem 0 0.55rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.buzz-search-field {
+  margin-bottom: 0.55rem;
+}
+.buzz-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.85rem;
+}
+.buzz-filters .btn {
+  min-height: 40px;
+}
+.buzz-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+}
+.buzz-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.85rem 0.9rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(8, 4, 14, 0.48);
+  border: 1px solid rgba(255, 180, 210, 0.16);
+}
+.buzz-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.buzz-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  background: rgba(110, 200, 255, 0.14);
+  color: #d7f1ff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.buzz-card__time {
+  color: rgba(196, 184, 200, 0.85);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.buzz-card__phrase {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.buzz-card__reading {
+  margin: 0;
+  color: #ffc4e2;
+  font-size: 0.88rem;
+}
+.buzz-card__meaning,
+.buzz-card__source {
+  margin: 0.15rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.buzz-card__source {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.buzz-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.45rem;
+  color: rgba(236, 220, 230, 0.78);
+  font-size: 0.85rem;
+}
+.buzz-empty {
+  margin: 0.4rem 0 0;
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .buzz-bar {
+    padding-top: max(0.75rem, var(--ll-safe-top-pad), var(--ll-safe-top-pad-min));
+  }
+}
+@media (min-width: 960px) {
+  #view-buzzword .buzz-body {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .buzz-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-columns: minmax(20rem, 26.5rem) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .buzz-form,
+  .buzz-list-panel {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .buzz-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
   }
 }
