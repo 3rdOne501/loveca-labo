@@ -254,35 +254,32 @@ service cloud.firestore {
         && get(buzzwordAwardPath()).data.phase == 'final';
     }
 
+    function buzzwordHostPath() {
+      return /databases/$(database)/documents/buzzwordHosts/2026;
+    }
+
     function isBuzzwordHost() {
-      return isGoogleSignedIn()
-        && exists(buzzwordAwardPath())
-        && get(buzzwordAwardPath()).data.hostUid == request.auth.uid;
+      return isGoogleSignedIn() && exists(buzzwordHostPath())
+        && get(buzzwordHostPath()).data.uid == request.auth.uid;
+    }
+
+    /* コンソールや Admin SDK で登録する。どのクライアントも権限を書き換えられない。 */
+    match /buzzwordHosts/{awardId} {
+      allow get: if awardId == '2026' && isGoogleSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    function buzzwordAwardIsPublic(award) {
+      return award.keys().hasOnly(['v', 'year', 'phase', 'updatedAt'])
+        && award.v == 1 && award.year == 2026
+        && award.phase in ['collect', 'final', 'result']
+        && award.updatedAt is string
+        && award.updatedAt.size() > 0 && award.updatedAt.size() <= 40;
     }
 
     match /buzzwordAward/{awardId} {
-      allow read: if true;
-
-      allow create: if isGoogleSignedIn()
-        && awardId == '2026'
-        && request.resource.data.keys().hasOnly(['v', 'year', 'phase', 'hostUid', 'updatedAt'])
-        && request.resource.data.v == 1
-        && request.resource.data.year == 2026
-        && request.resource.data.phase == 'collect'
-        && request.resource.data.hostUid == request.auth.uid
-        && request.resource.data.updatedAt is string
-        && request.resource.data.updatedAt.size() > 0
-        && request.resource.data.updatedAt.size() <= 40;
-
-      allow update: if isGoogleSignedIn()
-        && resource.data.hostUid == request.auth.uid
-        && request.resource.data.hostUid == resource.data.hostUid
-        && request.resource.data.v == resource.data.v
-        && request.resource.data.year == resource.data.year
-        && request.resource.data.phase in ['collect', 'final', 'result']
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phase', 'updatedAt']);
-
-      allow delete: if false;
+      allow get: if awardId == '2026' && (!exists(buzzwordAwardPath()) || buzzwordAwardIsPublic(resource.data));
+      allow create, update: if awardId == '2026' && isBuzzwordHost()
+        && buzzwordAwardIsPublic(request.resource.data);
     }
 
     function buzzwordMemberPath(uid) {

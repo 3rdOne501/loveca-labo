@@ -18,6 +18,7 @@ import {
   doc,
   getDocs,
   getDoc,
+  getDocFromServer,
   setDoc,
   updateDoc,
   runTransaction,
@@ -38,6 +39,7 @@ const firebaseConfig = {
 
 const COLLECTION = "buzzwordEntries";
 const AWARD_DOC = "buzzwordAward";
+const HOSTS_DOC = "buzzwordHosts";
 const MEMBERS = "buzzwordMembers";
 const AWARD_YEAR = 2026;
 const PER_USER_MAX = 8;
@@ -69,7 +71,8 @@ let myBallots = new Map();
 let ownedEntries = new Set();
 let memberLoad = 0;
 let phase = "collect";
-let hostUid = "";
+let verifiedHostUid = "";
+let hostCheck = 0;
 let listFilter = "all";
 let listQuery = "";
 let posting = false;
@@ -343,7 +346,7 @@ function scorePhase() {
 }
 
 function isHost() {
-  return !!(currentUser && hostUid && currentUser.uid === hostUid);
+  return !!(currentUser && currentUser.uid === verifiedHostUid);
 }
 
 async function listNominations() {
@@ -577,20 +580,18 @@ function syncPhaseUi() {
     }
   }
   const hostStatus = $("host-status");
-  const claim = $("btn-claim-host");
   const tools = $("host-tools");
   const panel = $("host-panel");
   const hostMode = new URLSearchParams(location.search).get("host") === "1";
   if (panel) panel.hidden = !(hostMode || isHost());
-  if (claim) claim.hidden = !!hostUid;
   if (tools) tools.hidden = !isHost();
   if (hostStatus) {
     const nominated = entries.filter(function (entry) {
       return entry.nominated;
     }).length;
-    if (!hostUid) hostStatus.textContent = "まだ主催者はいません。SNSに出す前に、自分のアカウントで主催者にしてください。";
-    else if (isHost()) hostStatus.textContent = "あなたが主催者です。ノミネート " + nominated + " 件。";
-    else hostStatus.textContent = "主催者は設定済みです。";
+    if (isHost()) hostStatus.textContent = "主催者としてログイン中。ノミネート " + nominated + " 件。";
+    else if (!currentUser) hostStatus.textContent = "事前に登録した Google アカウントでログインしてください。";
+    else hostStatus.textContent = "このアカウントでは主催者操作はできません。";
   }
 }
 
@@ -598,12 +599,31 @@ async function loadAward() {
   const snap = await getDoc(doc(db, AWARD_DOC, String(AWARD_YEAR)));
   if (!snap.exists()) {
     phase = "collect";
-    hostUid = "";
     return;
   }
   const data = snap.data() || {};
-  hostUid = String(data.hostUid || "");
   phase = data.phase === "final" || data.phase === "result" ? data.phase : "collect";
+}
+
+async function refreshHost() {
+  // Firestore rules allow only the registered UID to get this document.
+  // Browsers cannot write it; nomination and phase writes check the same record in the rules.
+  const version = ++hostCheck;
+  const uid = currentUser?.uid;
+  let allowed = false;
+  if (uid) {
+    try {
+      const snap = await getDocFromServer(doc(db, HOSTS_DOC, String(AWARD_YEAR)));
+      allowed = snap.data()?.uid === uid;
+    } catch (err) {
+      if (err?.code !== "permission-denied") console.warn("[buzzword] host lookup failed:", err);
+    }
+  }
+  if (version !== hostCheck || currentUser?.uid !== uid) return;
+  if (verifiedHostUid === (allowed ? uid : "")) return;
+  verifiedHostUid = allowed ? uid : "";
+  syncPhaseUi();
+  renderList();
 }
 
 function refreshMember() {
@@ -627,7 +647,10 @@ async function refreshList() {
   }
   syncPhaseUi();
   renderList();
-  if (currentUser) refreshMember();
+  if (currentUser) {
+    refreshMember();
+    refreshHost();
+  }
 }
 
 async function castVote(entryId) {
@@ -684,8 +707,7 @@ async function toggleNominated(entryId) {
 }
 
 async function setAwardPhase(next) {
-  const user = await ensureGoogleUser();
-  if (!hostUid || hostUid !== user.uid) throw new Error("主催者だけが進められます。");
+  if (!isHost()) throw new Error("主催者だけが進められます。");
   if (next === "final" && !entries.some(function (entry) { return entry.nominated; })) {
     throw new Error("ノミネートが1件もありません。先に語を選んでください。");
   }
@@ -695,7 +717,9 @@ async function setAwardPhase(next) {
     collect: "一次投票に戻します。本投票の票は残ります。",
   };
   if (!window.confirm(asks[next] || "段階を変えます。")) return;
-  await updateDoc(doc(db, AWARD_DOC, String(AWARD_YEAR)), {
+  await setDoc(doc(db, AWARD_DOC, String(AWARD_YEAR)), {
+    v: 1,
+    year: AWARD_YEAR,
     phase: next,
     updatedAt: new Date().toISOString(),
   });
@@ -703,30 +727,6 @@ async function setAwardPhase(next) {
   syncPhaseUi();
   renderList();
   toast(next === "result" ? "ランキングを確定しました" : "段階を変えました");
-}
-
-async function claimHost() {
-  const user = await ensureGoogleUser();
-  const ref = doc(db, AWARD_DOC, String(AWARD_YEAR));
-  const snap = await getDoc(ref);
-  if (snap.exists()) {
-    hostUid = String((snap.data() || {}).hostUid || "");
-    syncPhaseUi();
-    if (hostUid === user.uid) toast("すでに主催者です");
-    else throw new Error("主催者は別のアカウントです。");
-    return;
-  }
-  await setDoc(ref, {
-    v: 1,
-    year: AWARD_YEAR,
-    phase: "collect",
-    hostUid: user.uid,
-    updatedAt: new Date().toISOString(),
-  });
-  hostUid = user.uid;
-  phase = "collect";
-  syncPhaseUi();
-  toast("主催者にしました");
 }
 
 function syncAuthUi() {
@@ -957,12 +957,6 @@ function wire() {
       });
   });
   $("btn-buzz-refresh")?.addEventListener("click", refreshList);
-  $("btn-claim-host")?.addEventListener("click", function () {
-    claimHost().catch(function (err) {
-      const status = $("host-status");
-      if (status) status.textContent = formatError(err) || "主催者にできませんでした。";
-    });
-  });
   [
     ["btn-phase-final", "final"],
     ["btn-phase-result", "result"],
@@ -992,10 +986,12 @@ function wire() {
     if (currentUser?.uid !== user?.uid) {
       ownedEntries = new Set();
       myBallots = new Map();
+      verifiedHostUid = "";
     }
     currentUser = summarizeUser(user);
     syncAuthUi();
     refreshMember();
+    refreshHost();
   });
   const listing = refreshList();
   try {
