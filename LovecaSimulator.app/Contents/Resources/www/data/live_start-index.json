@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-02",
+  "generated": "2026-12-12",
   "trigger": "live_start",
-  "total": 404,
+  "total": 411,
   "byTemplate": {
-    "grant_jouji_session": 93,
+    "grant_jouji_session": 98,
     "optional_self_wait_opp_stage": 21,
     "live_start_group_activated_blade_per": 2,
     "activate_stage_members_up_to": 5,
@@ -77,7 +77,8 @@
     "live_start_cost_boost_activate_draw": 2,
     "optional_discard_if_cost_sum_recover": 1,
     "live_start_bottom_mill_swap_live": 4,
-    "live_start_reveal_hand_bottom_then_opp_wait": 1
+    "live_start_reveal_hand_bottom_then_opp_wait": 1,
+    "live_start_waiting_lives_reorder_deck_top": 2
   },
   "cards": [
     {
@@ -3735,6 +3736,69 @@
       "optional": false,
       "perTurn": 0,
       "effect": "自分のステージにいるメンバーを1人までアクティブにする。"
+    },
+    {
+      "card_no": "PL!S-pb2-000-DUO",
+      "name": "松浦果南＆小原鞠莉",
+      "template": "live_start_waiting_lives_reorder_deck_top",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "このターン、このメンバーが『Aqours』のメンバー2人からバトンタッチして登場している場合、自分の控え室にある『Aqours』のライブカードを2枚まで好きな順番でデッキの上に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-000-R",
+      "name": "松浦果南＆小原鞠莉",
+      "template": "live_start_waiting_lives_reorder_deck_top",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "このターン、このメンバーが『Aqours』のメンバー2人からバトンタッチして登場している場合、自分の控え室にある『Aqours』のライブカードを2枚まで好きな順番でデッキの上に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-001-PP",
+      "name": "高海千歌",
+      "template": "grant_jouji_session",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "このメンバーの下に置かれているすべての『Aqours』のライブカードを好きな順番でデッキの上に置く。ライブ終了時まで、これによりデッキに置かれたカード1枚につき、を得る。"
+    },
+    {
+      "card_no": "PL!S-pb2-001-R",
+      "name": "高海千歌",
+      "template": "grant_jouji_session",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "このメンバーの下に置かれているすべての『Aqours』のライブカードを好きな順番でデッキの上に置く。ライブ終了時まで、これによりデッキに置かれたカード1枚につき、を得る。"
+    },
+    {
+      "card_no": "PL!S-pb2-003-PP",
+      "name": "松浦果南",
+      "template": "grant_jouji_session",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "『Aqours』のメンバーの名前を1つ選ぶ。その後、自分のデッキの一番下のカードを控え室に置く。これにより選んだ名前を持つメンバーカードが控え室に置かれた場合、そのカードを手札に加え、ライブ終了時まで、を得る。"
+    },
+    {
+      "card_no": "PL!S-pb2-003-R",
+      "name": "松浦果南",
+      "template": "grant_jouji_session",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "『Aqours』のメンバーの名前を1つ選ぶ。その後、自分のデッキの一番下のカードを控え室に置く。これにより選んだ名前を持つメンバーカードが控え室に置かれた場合、そのカードを手札に加え、ライブ終了時まで、を得る。"
+    },
+    {
+      "card_no": "PL!S-pb2-023-N",
+      "name": "渡辺 曜",
+      "template": "grant_jouji_session",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のライブカード置き場に『CYaRon！』のカードがある場合、ライブ終了時まで、を得る。"
     }
   ]
 }

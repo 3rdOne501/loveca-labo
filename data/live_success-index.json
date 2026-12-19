@@ -1,21 +1,21 @@
 {
-  "generated": "2026-12-02",
+  "generated": "2026-12-12",
   "trigger": "live_success",
-  "total": 153,
+  "total": 164,
   "byTemplate": {
     "live_success_recover_from_waiting": 2,
     "energy_deck_under_member": 4,
     "waiting_pick_to_deck": 4,
     "grant_jouji_session": 4,
-    "energy_deck_to_wait": 4,
+    "energy_deck_to_wait": 6,
     "activate_energy": 4,
     "draw_then_conditional_extra_draw": 3,
     "live_success_liella_effect_moved_score": 2,
-    "draw_from_deck": 15,
+    "draw_from_deck": 18,
     "live_success_optional_energy_recover_waiting": 2,
     "live_success_yell_nobh_series_score_capped": 2,
     "live_success_pick_options": 2,
-    "draw_then_hand_discard": 18,
+    "draw_then_hand_discard": 20,
     "live_success_enter_under_member": 4,
     "deck_top_reveal_hand_score_grant": 4,
     "deck_top_look_reorder": 1,
@@ -41,7 +41,8 @@
     "deck_top_peek_under_optional": 1,
     "live_success_energy_under_to_area_draw_discard": 4,
     "yell_reveal_nobh_series_total_score_plus": 2,
-    "deck_top_to_waiting": 2
+    "deck_top_to_waiting": 2,
+    "guided_manual": 4
   },
   "cards": [
     {
@@ -1420,6 +1421,105 @@
       "optional": false,
       "perTurn": 0,
       "effect": "カードを1枚引く。"
+    },
+    {
+      "card_no": "PL!S-pb2-004-PP",
+      "name": "黒澤ダイヤ",
+      "template": "guided_manual",
+      "automated": false,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにいる『Aqours』のメンバー1人を選ぶ。そのメンバーが持つハートの中で、最も数が多い色1つの数と等しい枚数だけ、自分のデッキの上からカードを見る。その中からカードを1枚手札に加える。残りを控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-004-R",
+      "name": "黒澤ダイヤ",
+      "template": "guided_manual",
+      "automated": false,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにいる『Aqours』のメンバー1人を選ぶ。そのメンバーが持つハートの中で、最も数が多い色1つの数と等しい枚数だけ、自分のデッキの上からカードを見る。その中からカードを1枚手札に加える。残りを控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-005-PP",
+      "name": "渡辺 曜",
+      "template": "draw_from_deck",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "エールにより公開された自分のカードが10枚以上ある場合、カードを1枚引く。"
+    },
+    {
+      "card_no": "PL!S-pb2-005-R",
+      "name": "渡辺 曜",
+      "template": "draw_from_deck",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "エールにより公開された自分のカードが10枚以上ある場合、カードを1枚引く。"
+    },
+    {
+      "card_no": "PL!S-pb2-007-PP",
+      "name": "国木田花丸",
+      "template": "guided_manual",
+      "automated": false,
+      "optional": true,
+      "perTurn": 0,
+      "effect": "エールにより公開された自分のカードがすべて『Aqours』の場合、それらの中からコスト2以下のメンバーカード1枚を、メンバーのいないエリアに登場させてもよい。"
+    },
+    {
+      "card_no": "PL!S-pb2-007-R",
+      "name": "国木田花丸",
+      "template": "guided_manual",
+      "automated": false,
+      "optional": true,
+      "perTurn": 0,
+      "effect": "エールにより公開された自分のカードがすべて『Aqours』の場合、それらの中からコスト2以下のメンバーカード1枚を、メンバーのいないエリアに登場させてもよい。"
+    },
+    {
+      "card_no": "PL!S-pb2-010-P＋",
+      "name": "高海千歌",
+      "template": "draw_then_hand_discard",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにいるほかの『CYaRon！』のメンバー1人につき、カードを1枚引く。その後、手札を1枚控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-010-R",
+      "name": "高海千歌",
+      "template": "draw_then_hand_discard",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにいるほかの『CYaRon！』のメンバー1人につき、カードを1枚引く。その後、手札を1枚控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-012-P＋",
+      "name": "松浦果南",
+      "template": "energy_deck_to_wait",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージに名前の異なる『AZALEA』のメンバーが3人いる場合、自分のエネルギーデッキから、エネルギーカードを1枚ウェイト状態で置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-012-R",
+      "name": "松浦果南",
+      "template": "energy_deck_to_wait",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージに名前の異なる『AZALEA』のメンバーが3人いる場合、自分のエネルギーデッキから、エネルギーカードを1枚ウェイト状態で置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-036-N",
+      "name": "黒澤ルビィ",
+      "template": "draw_from_deck",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "カードを1枚引き、手札を1枚デッキの一番下に置く。"
     }
   ]
 }

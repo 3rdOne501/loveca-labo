@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-02",
+  "generated": "2026-12-12",
   "trigger": "jidou",
-  "total": 161,
-  "automated": 161,
-  "guided_manual": 0,
+  "total": 166,
+  "automated": 162,
+  "guided_manual": 4,
   "byTemplate": {
     "jidou_yell_score_group_extra": 2,
     "jidou_baton_leave_activate_energy": 3,
@@ -57,7 +57,7 @@
     "jidou_leave_stage_activate_one": 2,
     "jidou_any_member_wait_blade": 1,
     "jidou_leave_baton_min_cost_blade": 3,
-    "jidou_yell_grant_jouji": 3,
+    "jidou_yell_grant_jouji": 4,
     "jidou_enter_or_baton_draw": 1,
     "jidou_waiting_entry_draw": 1,
     "jidou_yell_opp_wait_printed_hearts": 1,
@@ -66,7 +66,8 @@
     "jidou_waiting_to_deck_blade": 2,
     "jidou_alone_series_to_waiting": 2,
     "jidou_leave_stage_hand_discard": 1,
-    "jidou_refresh_draw_discard": 2
+    "jidou_refresh_draw_discard": 2,
+    "jidou_manual": 4
   },
   "cards": [
     {
@@ -1356,6 +1357,46 @@
       "automated": true,
       "eventKind": "leave_stage_baton",
       "effect": "このメンバーがステージから控え室に置かれたとき、このメンバーが『虹ヶ咲』のメンバーとバトンタッチしていた場合、自分のエネルギーデッキから、エネルギーカード1枚をこのバトンタッチで登場したメンバーの下に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-001-PP",
+      "name": "高海千歌",
+      "template": "jidou_manual",
+      "automated": false,
+      "eventKind": null,
+      "effect": "『Aqours』のライブカードが自分のライブカード置き場から控え室に置かれるたび、そのライブカードをこのメンバーの下に置いてもよい。"
+    },
+    {
+      "card_no": "PL!S-pb2-001-R",
+      "name": "高海千歌",
+      "template": "jidou_manual",
+      "automated": false,
+      "eventKind": null,
+      "effect": "『Aqours』のライブカードが自分のライブカード置き場から控え室に置かれるたび、そのライブカードをこのメンバーの下に置いてもよい。"
+    },
+    {
+      "card_no": "PL!S-pb2-005-PP",
+      "name": "渡辺 曜",
+      "template": "jidou_manual",
+      "automated": false,
+      "eventKind": null,
+      "effect": "自分がエールしたとき、エールにより公開された自分のカードの中に『Aqours』のライブカードがある場合、追加で2枚エールを行う。"
+    },
+    {
+      "card_no": "PL!S-pb2-005-R",
+      "name": "渡辺 曜",
+      "template": "jidou_manual",
+      "automated": false,
+      "eventKind": null,
+      "effect": "自分がエールしたとき、エールにより公開された自分のカードの中に『Aqours』のライブカードがある場合、追加で2枚エールを行う。"
+    },
+    {
+      "card_no": "PL!S-pb2-033-N",
+      "name": "津島善子",
+      "template": "jidou_yell_grant_jouji",
+      "automated": true,
+      "eventKind": "yell",
+      "effect": "自分がエールしたとき、エールにより公開された自分のカードの中にライブカードがある場合、ライブ終了時まで、を得る。"
     }
   ]
 }

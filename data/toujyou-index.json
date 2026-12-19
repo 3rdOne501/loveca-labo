@@ -1,23 +1,23 @@
 {
-  "generated": "2026-12-02",
+  "generated": "2026-12-12",
   "trigger": "toujyou",
-  "total": 669,
+  "total": 703,
   "byTemplate": {
     "toujou_multi_baton_recover_score": 2,
-    "grant_jouji_session": 14,
+    "grant_jouji_session": 16,
     "toujou_deck_top_liella_live_pick": 4,
-    "deck_top_pick_recover": 127,
+    "deck_top_pick_recover": 134,
     "toujou_success_live_hand_reveal_swap": 3,
     "toujou_waiting_members_under_self": 2,
-    "draw_from_deck": 39,
-    "optional_self_wait_opp_stage": 39,
-    "toujou_wait_pick_hand": 76,
-    "ability_pick_one": 24,
+    "draw_from_deck": 43,
+    "optional_self_wait_opp_stage": 42,
+    "toujou_wait_pick_hand": 80,
+    "ability_pick_one": 26,
     "deck_top_to_waiting": 9,
     "waiting_to_deck_bottom_activate_per": 2,
     "energy_deck_under_member": 1,
     "deck_mill_conditional_grant": 2,
-    "ability_sequence": 19,
+    "ability_sequence": 22,
     "deck_peek_relocate": 5,
     "toujou_baton_both_keep_hand_shuffle_deck_bottom_draw": 2,
     "waiting_member_under_stage": 4,
@@ -26,14 +26,14 @@
     "live_start_pick_player_waiting_deck_bottom": 2,
     "pick_stage_member_to_center": 1,
     "waiting_pick_to_deck": 1,
-    "energy_deck_to_wait": 15,
+    "energy_deck_to_wait": 19,
     "activate_energy": 17,
     "toujou_baton_discarded_series_per_card": 2,
     "deck_top_pick_enter_or_hand": 2,
     "toujou_baton_discarded_under": 2,
     "optional_pick_member_wait_opp_blade_gap": 2,
     "live_start_position_change": 5,
-    "draw_then_hand_discard": 46,
+    "draw_then_hand_discard": 48,
     "deck_top_pick_no_ability_or_jouji": 2,
     "toujou_hand_discard_wait_heart_dual_pick": 2,
     "deck_top_count_stage_plus": 4,
@@ -105,7 +105,9 @@
     "deck_mill_all_series_activate_energy": 2,
     "toujou_both_trim_hand_to": 2,
     "draw_extra_if_baton_from_named": 4,
-    "toujou_energy_under_self_and_other": 4
+    "toujou_energy_under_self_and_other": 4,
+    "guided_manual": 2,
+    "heart_color_pick_grant": 1
   },
   "cards": [
     {
@@ -6204,6 +6206,324 @@
       "optional": false,
       "perTurn": 0,
       "effect": "相手のステージにいる元々持つの数が2つ以下のメンバー1人をウェイトにする。（ウェイト状態のメンバーが持つは、エールで公開する枚数を増やさない。）"
+    },
+    {
+      "card_no": "PL!S-pb2-000-DUO",
+      "name": "松浦果南＆小原鞠莉",
+      "template": "draw_then_hand_discard",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "カードを2枚引き、手札を2枚控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-000-R",
+      "name": "松浦果南＆小原鞠莉",
+      "template": "draw_then_hand_discard",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "カードを2枚引き、手札を2枚控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-006-PP",
+      "name": "津島善子",
+      "template": "guided_manual",
+      "automated": false,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "相手の手札の枚数が6枚以上ある場合、相手は手札を2枚好きな順番でデッキの上か下に置く。(上と下に分けて置くことはできない。)"
+    },
+    {
+      "card_no": "PL!S-pb2-006-R",
+      "name": "津島善子",
+      "template": "guided_manual",
+      "automated": false,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "相手の手札の枚数が6枚以上ある場合、相手は手札を2枚好きな順番でデッキの上か下に置く。(上と下に分けて置くことはできない。)"
+    },
+    {
+      "card_no": "PL!S-pb2-008-PP",
+      "name": "小原鞠莉",
+      "template": "grant_jouji_session",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分の成功ライブカード置き場にあるカードの枚数が相手より少ないか、自分の手札の枚数が相手より少ない場合、ライブ終了時まで、を得る。"
+    },
+    {
+      "card_no": "PL!S-pb2-008-R",
+      "name": "小原鞠莉",
+      "template": "grant_jouji_session",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分の成功ライブカード置き場にあるカードの枚数が相手より少ないか、自分の手札の枚数が相手より少ない場合、ライブ終了時まで、を得る。"
+    },
+    {
+      "card_no": "PL!S-pb2-009-PP",
+      "name": "黒澤ルビィ",
+      "template": "draw_from_deck",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "相手はカードを2枚引く。"
+    },
+    {
+      "card_no": "PL!S-pb2-009-R",
+      "name": "黒澤ルビィ",
+      "template": "draw_from_deck",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "相手はカードを2枚引く。"
+    },
+    {
+      "card_no": "PL!S-pb2-010-P＋",
+      "name": "高海千歌",
+      "template": "draw_from_deck",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "相手はカードを1枚引く。"
+    },
+    {
+      "card_no": "PL!S-pb2-010-R",
+      "name": "高海千歌",
+      "template": "draw_from_deck",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "相手はカードを1枚引く。"
+    },
+    {
+      "card_no": "PL!S-pb2-011-P＋",
+      "name": "桜内梨子",
+      "template": "optional_self_wait_opp_stage",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "相手のステージにいる、このメンバーより少ない数のを持つメンバー1人をウェイトにする。"
+    },
+    {
+      "card_no": "PL!S-pb2-011-R",
+      "name": "桜内梨子",
+      "template": "optional_self_wait_opp_stage",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "相手のステージにいる、このメンバーより少ない数のを持つメンバー1人をウェイトにする。"
+    },
+    {
+      "card_no": "PL!S-pb2-012-P＋",
+      "name": "松浦果南",
+      "template": "toujou_wait_pick_hand",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分の控え室からコスト2以下のメンバーカードを1枚手札に加える。"
+    },
+    {
+      "card_no": "PL!S-pb2-012-R",
+      "name": "松浦果南",
+      "template": "toujou_wait_pick_hand",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分の控え室からコスト2以下のメンバーカードを1枚手札に加える。"
+    },
+    {
+      "card_no": "PL!S-pb2-013-P＋",
+      "name": "黒澤ダイヤ",
+      "template": "toujou_wait_pick_hand",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにいる『AZALEA』のメンバーが持つハートに、が合計10以上ある場合、自分の控え室から『AZALEA』のライブカードを1枚手札に加える。"
+    },
+    {
+      "card_no": "PL!S-pb2-013-R",
+      "name": "黒澤ダイヤ",
+      "template": "toujou_wait_pick_hand",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにいる『AZALEA』のメンバーが持つハートに、が合計10以上ある場合、自分の控え室から『AZALEA』のライブカードを1枚手札に加える。"
+    },
+    {
+      "card_no": "PL!S-pb2-014-P＋",
+      "name": "渡辺 曜",
+      "template": "energy_deck_to_wait",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにほかの『CYaRon！』のメンバーがいる場合、自分と相手はそれぞれ、自身のエネルギーデッキから、エネルギーカードを1枚ウェイト状態で置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-014-R",
+      "name": "渡辺 曜",
+      "template": "energy_deck_to_wait",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにほかの『CYaRon！』のメンバーがいる場合、自分と相手はそれぞれ、自身のエネルギーデッキから、エネルギーカードを1枚ウェイト状態で置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-015-P＋",
+      "name": "津島善子",
+      "template": "deck_top_pick_recover",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにいるほかの『Guilty Kiss』のメンバー1人につき、自分のデッキの上からカードを2枚見る。その中から1枚を手札に加える。残りを控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-015-R",
+      "name": "津島善子",
+      "template": "deck_top_pick_recover",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにいるほかの『Guilty Kiss』のメンバー1人につき、自分のデッキの上からカードを2枚見る。その中から1枚を手札に加える。残りを控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-016-P＋",
+      "name": "国木田花丸",
+      "template": "energy_deck_to_wait",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにいる『AZALEA』のメンバーが持つハートに、が合計5つ以上ある場合、自分のエネルギーデッキから、エネルギーカードを1枚ウェイト状態で置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-016-R",
+      "name": "国木田花丸",
+      "template": "energy_deck_to_wait",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにいる『AZALEA』のメンバーが持つハートに、が合計5つ以上ある場合、自分のエネルギーデッキから、エネルギーカードを1枚ウェイト状態で置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-017-P＋",
+      "name": "小原鞠莉",
+      "template": "ability_pick_one",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにほかの『Guilty Kiss』のメンバーがいる場合、以下から1つを選ぶ。 ・カードを1枚引く。 ・ライブ終了時まで、と、「相手のパフォーマンスフェイズ終了時、相手は余剰ハートをすべて失う。」を得る。"
+    },
+    {
+      "card_no": "PL!S-pb2-017-R",
+      "name": "小原鞠莉",
+      "template": "ability_pick_one",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のステージにほかの『Guilty Kiss』のメンバーがいる場合、以下から1つを選ぶ。 ・カードを1枚引く。 ・ライブ終了時まで、と、「相手のパフォーマンスフェイズ終了時、相手は余剰ハートをすべて失う。」を得る。"
+    },
+    {
+      "card_no": "PL!S-pb2-018-P＋",
+      "name": "黒澤ルビィ",
+      "template": "ability_sequence",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分の控え室から『CYaRon！』のライブカードを2枚まで手札に加える。その後、相手は自身の控え室からライブカードを2枚まで手札に加える。",
+      "steps": [
+        "toujou_wait_pick_hand",
+        "toujou_wait_pick_hand"
+      ]
+    },
+    {
+      "card_no": "PL!S-pb2-018-R",
+      "name": "黒澤ルビィ",
+      "template": "ability_sequence",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分の控え室から『CYaRon！』のライブカードを2枚まで手札に加える。その後、相手は自身の控え室からライブカードを2枚まで手札に加える。",
+      "steps": [
+        "toujou_wait_pick_hand",
+        "toujou_wait_pick_hand"
+      ]
+    },
+    {
+      "card_no": "PL!S-pb2-019-N",
+      "name": "高海千歌",
+      "template": "ability_sequence",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "相手はカードを2枚引く。その後、ライブ終了時まで、を得る。",
+      "steps": [
+        "draw_from_deck",
+        "grant_jouji_session"
+      ]
+    },
+    {
+      "card_no": "PL!S-pb2-020-N",
+      "name": "桜内梨子",
+      "template": "heart_color_pick_grant",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "自分のデッキの上からカードを4枚控え室に置く。それらがすべて同じユニット名を持つカードの場合、かかのうち、1つを選ぶ。ライブ終了時まで、選んだハートを1つ得る。"
+    },
+    {
+      "card_no": "PL!S-pb2-024-N",
+      "name": "津島善子",
+      "template": "deck_top_pick_recover",
+      "automated": true,
+      "optional": true,
+      "perTurn": 0,
+      "effect": "手札を1枚控え室に置いてもよい：自分のデッキの上からカードを4枚見る。その中から『Guilty Kiss』のカードを1枚公開して手札に加えてもよい。残りを控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-025-N",
+      "name": "国木田花丸",
+      "template": "deck_top_pick_recover",
+      "automated": true,
+      "optional": true,
+      "perTurn": 0,
+      "effect": "手札を1枚控え室に置いてもよい：自分のデッキの上からカードを5枚見る。その中から『AZALEA』のカードを1枚公開して手札に加えてもよい。残りを控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-026-N",
+      "name": "小原鞠莉",
+      "template": "optional_self_wait_opp_stage",
+      "automated": true,
+      "optional": true,
+      "perTurn": 0,
+      "effect": "控え室から名前の異なる『Guilty Kiss』のメンバーカード3枚を好きな順番でデッキの下に置いてもよい：相手のステージにいる元々持つの数が2つ以下のメンバー1人をウェイトにする。（ウェイト状態のメンバーが持つは、エールで公開する枚数を増やさない。）"
+    },
+    {
+      "card_no": "PL!S-pb2-027-N",
+      "name": "黒澤ルビィ",
+      "template": "deck_top_pick_recover",
+      "automated": true,
+      "optional": true,
+      "perTurn": 0,
+      "effect": "手札を1枚控え室に置いてもよい：自分のデッキの上からカードを3枚見る。その中から『CYaRon！』のカードを1枚公開して手札に加えてもよい。残りを控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-031-N",
+      "name": "黒澤ダイヤ",
+      "template": "deck_top_pick_recover",
+      "automated": true,
+      "optional": true,
+      "perTurn": 0,
+      "effect": "手札を1枚控え室に置いてもよい：自分のデッキの上からカードを5枚見る。その中から必要ハートにを含むライブカードを1枚公開して手札に加えてもよい。残りを控え室に置く。"
+    },
+    {
+      "card_no": "PL!S-pb2-032-N",
+      "name": "渡辺 曜",
+      "template": "deck_top_pick_recover",
+      "automated": true,
+      "optional": true,
+      "perTurn": 0,
+      "effect": "手札を1枚控え室に置いてもよい：自分のデッキの上からカードを5枚見る。その中からブレードハートを持たない『Aqours』のメンバーカードを1枚公開して手札に加えてもよい。残りを控え室に置く。"
     }
   ]
 }

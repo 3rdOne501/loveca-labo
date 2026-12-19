@@ -1,6 +1,6 @@
 # ll-ocg-tools — Cursor / GPT 共通引き継ぎ
 
-最終作業日: 2026-12-01（日本時間）。共通ルール: [AGENTS.md](../AGENTS.md)。作業履歴: [WORKLOG.md](./WORKLOG.md)。
+最終作業日: 2026-12-18（日本時間）。共通ルール: [AGENTS.md](../AGENTS.md)。作業履歴: [WORKLOG.md](./WORKLOG.md)。
 
 ## 総合ルール ver.1.09（2026-11-22）
 
@@ -106,6 +106,7 @@
 
 ## 現在の依頼と判断
 
+- 2026-12-18: 鐘 嵐珠 SEC の登場演出。発火対象は `PL!N-bp1-012-SEC` のみ。透過初稿は同一イラストの `PL!N-bp1-033-SECE`（350×489、Lanczos 2倍、isnet-anime）から `work/sec-entrance/lanzhu/bp1-012-SEC/working/cutout-v2b-halo-trim.png`。白／暗検品は不合格（枠・サイン・文字・ステージ残り、足先は枠で切れ）。SAMPLE 入り wsrv 画像は不採用。01/02・動画・分家組込・公開・能力・アプリ同期はしていない。
 - 最新依頼: GitHub 反映が分岐で失敗していたので、origin の bp8 実装を取り込んだうえで手元の修正を載せられるようにする。
 - bp8「まじかる♡とり～と」の未対応能力は 2026-11-12 に実装済み（2026-11-16 に transcript から再適用）。結果は「bp8 まじかる♡とり～と — 実装」。
 - 2026-11-18 の診断リスト（[magical-treat-verification-list.md](./magical-treat-verification-list.md)）は実装前の分類スナップショット。未対応 33 代表を現在の未実装件数として扱わない。
@@ -129,7 +130,7 @@
 ## 最新の監査集計（この範囲だけスクリプトが更新）
 
 <!-- semantic-audit:start -->
-最新監査: 2026-12-10T08:10:10.811Z。対象2897枚／2381セグメント。未対応0／不一致の疑い34／要確認2036／既知ルール照合311。
+最新監査: 2026-12-19T08:38:08.925Z。対象3011枚／2485セグメント。未対応14／不一致の疑い37／要確認2105／既知ルール照合329。
 結果: [Markdown](./ability-semantic-audit.md) / [JSON](./ability-semantic-audit.json)。実プレイ保証ではない。
 <!-- semantic-audit:end -->
 

@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-02",
+  "generated": "2026-12-12",
   "trigger": "kidou",
-  "total": 351,
+  "total": 358,
   "byTemplate": {
     "optional_self_wait_opp_stage": 2,
     "ability_sequence": 6,
     "kidou_hand_cost_wait_pick_hand": 30,
-    "kidou_stage_wait_pick_hand": 75,
+    "kidou_stage_wait_pick_hand": 78,
     "deck_top_pick_recover": 7,
     "kidou_mill_waiting_under_copy_printed_hearts": 4,
     "kidou_energy_under_opp_wait_by_under": 2,
@@ -28,14 +28,14 @@
     "kidou_self_wait_stage_member_swap_recover": 6,
     "kidou_self_to_wait_recover": 5,
     "energy_deck_to_wait": 6,
-    "grant_jouji_session": 11,
+    "grant_jouji_session": 12,
     "kidou_hand_reveal_to_under": 2,
     "kidou_hand_discard_series_branch": 4,
     "kidou_opp_wait_group_discount_energy": 4,
     "kidou_hand_discard_activate_wait_opp_bonus": 2,
     "kidou_reveal_live_wait_pick_name_contains": 4,
     "kidou_hand_discard_wait_live_score_pay": 3,
-    "activate_energy": 9,
+    "activate_energy": 11,
     "kidou_wait_or_hand_for_energy": 4,
     "kidou_deck_top_wait_position_change": 3,
     "kidou_energy_deck_pick_live": 2,
@@ -60,7 +60,8 @@
     "kidou_copy_discarded_toujou": 4,
     "kidou_member_to_waiting_reenter": 4,
     "kidou_hand_reveal_deck_bottom_opp_wait": 2,
-    "kidou_live_from_waiting_if_empty": 1
+    "kidou_live_from_waiting_if_empty": 1,
+    "guided_manual": 1
   },
   "cards": [
     {
@@ -3245,6 +3246,69 @@
       "optional": false,
       "perTurn": 1,
       "effect": "このメンバーをウェイトにする：カードを1枚引き、手札を1枚控え室に置く。（ウェイト状態のメンバーが持つは、エールで公開する枚数を増やさない。）"
+    },
+    {
+      "card_no": "PL!S-pb2-002-PP",
+      "name": "桜内梨子",
+      "template": "activate_energy",
+      "automated": true,
+      "optional": false,
+      "perTurn": 1,
+      "effect": "控え室にある『Aqours』のライブカードを2枚まで好きな順番でデッキの下に置く：これによりデッキに置かれたカード1枚につき、エネルギーを1枚アクティブにする。"
+    },
+    {
+      "card_no": "PL!S-pb2-002-R",
+      "name": "桜内梨子",
+      "template": "activate_energy",
+      "automated": true,
+      "optional": false,
+      "perTurn": 1,
+      "effect": "控え室にある『Aqours』のライブカードを2枚まで好きな順番でデッキの下に置く：これによりデッキに置かれたカード1枚につき、エネルギーを1枚アクティブにする。"
+    },
+    {
+      "card_no": "PL!S-pb2-021-N",
+      "name": "松浦果南",
+      "template": "guided_manual",
+      "automated": false,
+      "optional": false,
+      "perTurn": 1,
+      "effect": "手札を1枚控え室に置く：ライブ終了時まで、このメンバーが元々持つハートはすべてになる。"
+    },
+    {
+      "card_no": "PL!S-pb2-022-N",
+      "name": "黒澤ダイヤ",
+      "template": "kidou_stage_wait_pick_hand",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "このメンバーをステージから控え室に置く：自分の控え室からメンバーカードを1枚手札に加える。"
+    },
+    {
+      "card_no": "PL!S-pb2-028-N",
+      "name": "高海千歌",
+      "template": "kidou_stage_wait_pick_hand",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "このメンバーをステージから控え室に置く：自分の控え室からライブカードを1枚手札に加える。"
+    },
+    {
+      "card_no": "PL!S-pb2-029-N",
+      "name": "桜内梨子",
+      "template": "kidou_stage_wait_pick_hand",
+      "automated": true,
+      "optional": false,
+      "perTurn": 0,
+      "effect": "このメンバーをステージから控え室に置く：自分の控え室からメンバーカードを1枚手札に加える。"
+    },
+    {
+      "card_no": "PL!S-pb2-030-N",
+      "name": "松浦果南",
+      "template": "grant_jouji_session",
+      "automated": true,
+      "optional": false,
+      "perTurn": 1,
+      "effect": "：ライブ終了時まで、を得る。"
     }
   ]
 }
